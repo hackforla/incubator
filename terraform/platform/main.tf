@@ -1,16 +1,23 @@
 /**
  * # platform
  *
- * The shared AWS platform every incubator workload runs on: the VPC and its networking, the
- * ECS cluster and the EC2 capacity behind it, the load balancer, the security groups no
- * project owns, and the IAM the container instances and tasks assume.
+ * The shared platform every incubator workload runs on, on both clouds.
+ *
+ * **AWS:** the VPC and its networking, the ECS cluster and the EC2 capacity behind it, the
+ * load balancer, the security groups no project owns, and the IAM the container instances
+ * and tasks assume.
+ *
+ * **Azure** (files starting with `azure-`): the resource group `platform`, the App Service
+ * plan every project's Web Apps run on, the container registry, and the Entra app
+ * registration apps use as the audience when exchanging their identity for AWS
+ * credentials. Created, not adopted, in hackforla/incubator#310.
  *
  * A singleton, instantiated once from `terraform/main.tf`. It takes no variables and writes
  * every name as a literal, because the live names do not follow one pattern -- the capacity
  * provider is `incubator-proc-ec2`, typo included.
  *
- * Everything here was adopted, not created; the `import` blocks are in `terraform/import.tf`.
- * See hackforla/incubator#184.
+ * Everything on the AWS side was adopted, not created; the `import` blocks are in
+ * `terraform/import.tf`. See hackforla/incubator#184.
  *
  * Three things are deliberately left unmanaged, because Terraform cannot usefully own them:
  * the container instances and their EBS volumes (the autoscaling group creates them), the
