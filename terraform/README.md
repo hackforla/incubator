@@ -5,6 +5,9 @@
 |------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | ~> 1.16.0 |
 | <a name="requirement_aws"></a> [aws](#requirement\_aws) | ~> 6.64.0 |
+| <a name="requirement_azapi"></a> [azapi](#requirement\_azapi) | ~> 2.14.0 |
+| <a name="requirement_azuread"></a> [azuread](#requirement\_azuread) | ~> 3.10.0 |
+| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | ~> 5.15.0 |
 | <a name="requirement_postgresql"></a> [postgresql](#requirement\_postgresql) | 1.25.0 |
 
 ## Providers

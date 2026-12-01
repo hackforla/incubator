@@ -56,10 +56,26 @@ jobs:
         aws-region: us-west-2
 
     - name: Terraform Plan
+      id: plan
       uses: dflook/terraform-plan@v3
+      # The Azure providers log in themselves with GitHub's OIDC token, as the
+      # incubator-tf-plan identity hackforla/devops-security creates. azure/login would
+      # not help: it signs in the runner's az CLI, which this container can't see.
+      env:
+        ARM_USE_OIDC: "true"
+        ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_PLAN }}
+        ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+        ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       with:
         path: terraform
         backend_config_file: terraform/prod.backend.tfvars
+
+    # azurerm has no default_tags, so this is what enforces managed-by on Azure.
+    # See the comment above the Azure providers in terraform/backend.tf.
+    - name: Check Azure resources are tagged
+      env:
+        PLAN_JSON: ${{ steps.plan.outputs.json_plan_path }}
+      run: python3 .github/scripts/check-azure-tags.py "$PLAN_JSON"
 
     - name: Report plan result on the docs commit
       if: ${{ always() && needs.terraform-docs.outputs.docs_sha != '' }}

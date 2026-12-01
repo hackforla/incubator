@@ -16,6 +16,18 @@ terraform {
       source  = "cyrilgdn/postgresql"
       version = "1.25.0"
     }
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "~> 5.15.0"
+    }
+    azuread = {
+      source  = "hashicorp/azuread"
+      version = "~> 3.10.0"
+    }
+    azapi = {
+      source  = "Azure/azapi"
+      version = "~> 2.14.0"
+    }
   }
 }
 
@@ -45,5 +57,35 @@ provider "aws" {
     tags = {
       managed-by = "terraform-incubator"
     }
+  }
+}
+
+# Azure. Tenant, subscription and identity come from the environment: in CI the
+# workflows set ARM_USE_OIDC, ARM_CLIENT_ID, ARM_TENANT_ID and ARM_SUBSCRIPTION_ID, as
+# the incubator-tf-plan / incubator-tf-apply identities that hackforla/devops-security
+# creates; locally the providers fall back to `az login`, which a local plan now needs.
+#
+# Tagging: azurerm has no default_tags (hashicorp/terraform-provider-azurerm#13776), so
+# every taggable azurerm resource sets `tags = local.azure_tags`, merged with anything
+# else it needs. azapi does have default_tags, but a resource's own `tags` REPLACE them
+# rather than merging, so an azapi resource that sets tags must include
+# local.azure_tags too. The plan workflow fails any create or update of a taggable Azure
+# resource without managed-by (.github/scripts/check-azure-tags.py).
+provider "azurerm" {
+  features {}
+  # incubator-tf-plan is Reader and cannot register resource providers, which azurerm
+  # otherwise tries to do when it starts. Register any new provider by hand.
+  resource_provider_registrations = "none"
+}
+
+provider "azuread" {}
+
+provider "azapi" {
+  default_tags = local.azure_tags
+}
+
+locals {
+  azure_tags = {
+    managed-by = "terraform-incubator"
   }
 }
