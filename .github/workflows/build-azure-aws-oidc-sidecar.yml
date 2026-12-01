@@ -1,0 +1,66 @@
+# Tests and builds the Azure-to-AWS credential sidecar (utilities/azure-aws-oidc-sidecar,
+# hackforla/incubator#312). Pull requests only test and build; a push to main also pushes
+# the image to the shared Azure registry as utilities/azure-aws-oidc-sidecar:<short sha>.
+#
+# This file is .yml, not .yaml, on purpose: terraform-apply.yaml runs on any change to a
+# *.yaml file, and editing this workflow shouldn't start a Terraform apply.
+name: Build credential sidecar
+
+on:
+  pull_request:
+    paths:
+      - 'utilities/azure-aws-oidc-sidecar/**'
+      - '.github/workflows/build-azure-aws-oidc-sidecar.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'utilities/azure-aws-oidc-sidecar/**'
+      - '.github/workflows/build-azure-aws-oidc-sidecar.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: hflaincubator.azurecr.io
+  IMAGE: utilities/azure-aws-oidc-sidecar
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: utilities/azure-aws-oidc-sidecar
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'  # the image's version
+
+      - name: Test
+        run: python -m unittest -v
+
+      - name: Build
+        run: docker build -t "$REGISTRY/$IMAGE:${GITHUB_SHA::7}" .
+
+      # Logs in as incubator-tf-apply, whose only push rights in the registry are on
+      # utilities/ repositories (terraform/platform/azure-main.tf). Its federated
+      # credential trusts main only, so a manual run from any other branch fails here.
+      - name: Log in to Azure
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_APPLY }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Push
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          az acr login --name "${REGISTRY%%.*}"
+          docker push "$REGISTRY/$IMAGE:${GITHUB_SHA::7}"
