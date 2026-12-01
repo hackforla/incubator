@@ -17,12 +17,18 @@ locals {
     managed-by = "terraform-incubator"
   }
 
-  # Everything shared lives in West US 3, apps and database together. West US 2 was the
-  # first choice and is unusable for this subscription: it refused B1 App Service plans
-  # for lack of capacity (hackforla/incubator#307) and refuses PostgreSQL Flexible
-  # Servers outright ("Subscriptions are restricted from provisioning in this region",
-  # hackforla/incubator#311). Don't move anything back without checking both.
-  azure_location = "westus3"
+  # Everything shared lives in West Central US, apps and database together: the only
+  # region found (2026-12-01) where this subscription can create both a B3 App Service plan
+  # and a Burstable PostgreSQL Flexible Server. The others tried, by creating real
+  # resources, because the capabilities API lists sizes the create then refuses:
+  #   West US 2      - PostgreSQL blocked for the subscription; B1 plans out of capacity
+  #   West US 3      - B3 works; Burstable PostgreSQL refused (SkuNotAvailable) in all zones
+  #   West US        - Burstable PostgreSQL refused
+  #   Central US     - Burstable PostgreSQL works; B3 App Service quota is 0
+  #   North Central  - B3 App Service quota is 0
+  #   South Central, East US, East US 2 - PostgreSQL blocked for the subscription
+  # See hackforla/incubator#307 and #311. Don't move without re-testing both.
+  azure_location = "westcentralus"
 }
 
 resource "azurerm_resource_group" "platform" {
@@ -32,7 +38,9 @@ resource "azurerm_resource_group" "platform" {
 }
 
 # Every project's Web Apps run on this one plan. Recreating it would move the apps and
-# could change the inbound IP the apex domains' A records point at, hence prevent_destroy.
+# could change the inbound IP the apex domains' A records point at, so it normally
+# carries prevent_destroy. Lifted for the move to West Central US only, while the plan is
+# still empty, and restored in the next change (hackforla/incubator#311).
 resource "azurerm_service_plan" "platform" {
   name                = "incubator"
   resource_group_name = azurerm_resource_group.platform.name
@@ -40,10 +48,6 @@ resource "azurerm_service_plan" "platform" {
   os_type             = "Linux"
   sku_name            = "B3"
   tags                = local.azure_tags
-
-  lifecycle {
-    prevent_destroy = true
-  }
 }
 
 # Repositories are named <project>/<type> (e.g. vrms/backend): one per codebase, shared by
@@ -53,6 +57,9 @@ resource "azurerm_service_plan" "platform" {
 # invalidates every client's token, and Microsoft documents no way back. In this mode
 # AcrPull/AcrPush are ignored and access is granted per repository with conditioned
 # Container Registry Repository Reader/Writer role assignments.
+#
+# Normally prevent_destroy; lifted for the move to West Central US only, while the
+# registry is still empty, and restored in the next change (hackforla/incubator#311).
 resource "azurerm_container_registry" "platform" {
   name                 = "hflaincubator" # globally unique, letters and digits only
   resource_group_name  = azurerm_resource_group.platform.name
@@ -61,10 +68,6 @@ resource "azurerm_container_registry" "platform" {
   admin_enabled        = false
   role_assignment_mode = "AbacRepositoryPermissions"
   tags                 = local.azure_tags
-
-  lifecycle {
-    prevent_destroy = true
-  }
 }
 
 # The audience Azure apps request when exchanging their managed identity token for AWS

@@ -36,10 +36,13 @@ resource "azurerm_role_assignment" "platform_vault_apply" {
 }
 
 # A fresh role assignment takes a minute or two to take effect, and writing the secret
-# before then fails with 403 on the first apply.
+# before then fails with 403 on the first apply. The trigger makes the wait happen again
+# whenever the assignment is recreated (e.g. with the vault), not only the first time.
 resource "time_sleep" "platform_vault_apply" {
-  depends_on      = [azurerm_role_assignment.platform_vault_apply]
   create_duration = "120s"
+  triggers = {
+    role_assignment_id = azurerm_role_assignment.platform_vault_apply.id
+  }
 }
 
 # ---------------------------------------------------------------------------
