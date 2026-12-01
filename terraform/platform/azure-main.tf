@@ -16,28 +16,32 @@ locals {
   azure_tags = {
     managed-by = "terraform-incubator"
   }
+
+  # Everything shared lives in West US 3, apps and database together. West US 2 was the
+  # first choice and is unusable for this subscription: it refused B1 App Service plans
+  # for lack of capacity (hackforla/incubator#307) and refuses PostgreSQL Flexible
+  # Servers outright ("Subscriptions are restricted from provisioning in this region",
+  # hackforla/incubator#311). Don't move anything back without checking both.
+  azure_location = "westus3"
 }
 
 resource "azurerm_resource_group" "platform" {
   name     = "platform"
-  location = "westus2"
+  location = local.azure_location
   tags     = local.azure_tags
 }
 
 # Every project's Web Apps run on this one plan. Recreating it would move the apps and
-# could change the inbound IP the apex domains' A records point at, hence prevent_destroy.
-# B3 because B1 had no capacity in West US 2 when tested on 2026-11-30 (hackforla/incubator#307).
+# could change the inbound IP the apex domains' A records point at, so it normally
+# carries prevent_destroy. That is lifted for the move to West US 3 only, while the plan
+# is still empty, and restored in the next change (hackforla/incubator#311).
 resource "azurerm_service_plan" "platform" {
   name                = "incubator"
   resource_group_name = azurerm_resource_group.platform.name
-  location            = azurerm_resource_group.platform.location
+  location            = local.azure_location
   os_type             = "Linux"
   sku_name            = "B3"
   tags                = local.azure_tags
-
-  lifecycle {
-    prevent_destroy = true
-  }
 }
 
 # Repositories are named <project>/<type> (e.g. vrms/backend): one per codebase, shared by
@@ -47,18 +51,17 @@ resource "azurerm_service_plan" "platform" {
 # invalidates every client's token, and Microsoft documents no way back. In this mode
 # AcrPull/AcrPush are ignored and access is granted per repository with conditioned
 # Container Registry Repository Reader/Writer role assignments.
+#
+# Normally prevent_destroy; lifted for the move to West US 3 only, while the registry is
+# still empty, and restored in the next change (hackforla/incubator#311).
 resource "azurerm_container_registry" "platform" {
   name                 = "hflaincubator" # globally unique, letters and digits only
   resource_group_name  = azurerm_resource_group.platform.name
-  location             = azurerm_resource_group.platform.location
+  location             = local.azure_location
   sku                  = "Basic"
   admin_enabled        = false
   role_assignment_mode = "AbacRepositoryPermissions"
   tags                 = local.azure_tags
-
-  lifecycle {
-    prevent_destroy = true
-  }
 }
 
 # The audience Azure apps request when exchanging their managed identity token for AWS
