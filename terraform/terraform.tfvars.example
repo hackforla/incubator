@@ -19,3 +19,10 @@ pguser = "terraform_plan"
 # Password for terraform_plan. The only secret in this file, and the reason to download
 # the file from 1Password rather than fill it in yourself.
 pgpassword = "REPLACE-ME"
+
+# The shared Azure PostgreSQL server (hfla-incubator-postgres). Its host comes from
+# Terraform, so only the login is needed: the read-only terraform_plan login on that
+# server. Leaving these out falls back to the server's admin, whose password Terraform
+# reads from state, so set them: a plan shouldn't run with a login that can change things.
+azure_pguser     = "terraform_plan"
+azure_pgpassword = "REPLACE-ME"
