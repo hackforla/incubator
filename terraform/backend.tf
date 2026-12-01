@@ -28,6 +28,11 @@ terraform {
       source  = "Azure/azapi"
       version = "~> 2.14.0"
     }
+    # Waits for a fresh Azure role assignment to take effect (platform/azure-database.tf).
+    time = {
+      source  = "hashicorp/time"
+      version = "~> 0.14.0"
+    }
   }
 }
 
@@ -49,6 +54,28 @@ provider "postgresql" {
   # Grant and extension refreshes also connect to each project database, through the
   # CONNECT privilege PostgreSQL gives PUBLIC by default; revoking that from a database
   # breaks the login. See hackforla/incubator#209.
+  superuser = false
+}
+
+# The shared Azure PostgreSQL server (platform/azure-database.tf). Projects move their
+# databases, roles and grants to this alias one at a time, in their cutovers; until then
+# nothing uses it, and Terraform doesn't connect.
+#
+# CI needs no secret for it: it connects as the admin, whose password Terraform generated
+# and holds in state. Contributors running plan locally set azure_pguser and
+# azure_pgpassword to the read-only terraform_plan login, from the same terraform.tfvars
+# as the RDS one.
+provider "postgresql" {
+  alias           = "azure"
+  host            = module.platform.azure_postgres_fqdn
+  port            = 5432
+  database        = "postgres"
+  username        = coalesce(var.azure_pguser, module.platform.azure_postgres_admin_login)
+  password        = coalesce(var.azure_pgpassword, module.platform.azure_postgres_admin_password)
+  sslmode         = "require"
+  connect_timeout = 15
+  # Azure's admin is not a superuser, and the reason above for terraform_plan applies here
+  # too.
   superuser = false
 }
 
