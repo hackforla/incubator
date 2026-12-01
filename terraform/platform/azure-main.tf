@@ -70,12 +70,28 @@ resource "azurerm_container_registry" "platform" {
 # It needs no permissions, secrets or redirect URIs. The service principal has to exist,
 # because a managed identity can only request a token for an audience that has one.
 # Entra objects can't be tagged.
+#
+# `owners` is required, on both objects. incubator-tf-apply holds only Graph
+# Application.ReadWrite.OwnedBy, which can create an app registration but can manage only
+# registrations and service principals it owns, and azuread assigns no owners unless told
+# to. Without it the first apply created an ownerless registration, then failed with 403
+# creating the service principal (hackforla/incubator#310). The owner is the apply
+# identity looked up by name, not the caller: PR plans run as incubator-tf-plan, so a
+# "current caller" value would differ between plan and apply. Any Entra object created in
+# this repo needs the same.
+data "azurerm_user_assigned_identity" "incubator_tf_apply" {
+  name                = "incubator-tf-apply"
+  resource_group_name = "incubator-ci" # created by hackforla/devops-security
+}
+
 resource "azuread_application" "aws_credential_audience" {
   display_name = "incubator-aws-credential-audience"
   description  = "Token audience for Hack for LA incubator apps exchanging their Azure managed identity for AWS credentials. Managed by hackforla/incubator Terraform."
+  owners       = [data.azurerm_user_assigned_identity.incubator_tf_apply.principal_id]
 }
 
 resource "azuread_service_principal" "aws_credential_audience" {
   client_id   = azuread_application.aws_credential_audience.client_id
   description = "Token audience for the incubator's Azure-to-AWS credential sidecar. Managed by hackforla/incubator Terraform."
+  owners      = [data.azurerm_user_assigned_identity.incubator_tf_apply.principal_id]
 }
