@@ -1,16 +1,23 @@
 <!-- BEGIN_TF_DOCS -->
 # platform
 
-The shared AWS platform every incubator workload runs on: the VPC and its networking, the
-ECS cluster and the EC2 capacity behind it, the load balancer, the security groups no
-project owns, and the IAM the container instances and tasks assume.
+The shared platform every incubator workload runs on, on both clouds.
+
+**AWS:** the VPC and its networking, the ECS cluster and the EC2 capacity behind it, the
+load balancer, the security groups no project owns, and the IAM the container instances
+and tasks assume.
+
+**Azure** (files starting with `azure-`): the resource group `platform`, the App Service
+plan every project's Web Apps run on, the container registry, and the Entra app
+registration apps use as the audience when exchanging their identity for AWS
+credentials. Created, not adopted, in hackforla/incubator#310.
 
 A singleton, instantiated once from `terraform/main.tf`. It takes no variables and writes
 every name as a literal, because the live names do not follow one pattern -- the capacity
 provider is `incubator-proc-ec2`, typo included.
 
-Everything here was adopted, not created; the `import` blocks are in `terraform/import.tf`.
-See hackforla/incubator#184.
+Everything on the AWS side was adopted, not created; the `import` blocks are in
+`terraform/import.tf`. See hackforla/incubator#184.
 
 Three things are deliberately left unmanaged, because Terraform cannot usefully own them:
 the container instances and their EBS volumes (the autoscaling group creates them), the
@@ -29,6 +36,8 @@ No requirements.
 | Name | Version |
 |------|---------|
 | <a name="provider_aws"></a> [aws](#provider\_aws) | n/a |
+| <a name="provider_azuread"></a> [azuread](#provider\_azuread) | n/a |
+| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | n/a |
 
 ## Modules
 
@@ -73,6 +82,11 @@ No modules.
 | [aws_vpc_security_group_ingress_rule.alb_http](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_ingress_rule) | resource |
 | [aws_vpc_security_group_ingress_rule.alb_https](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_ingress_rule) | resource |
 | [aws_vpc_security_group_ingress_rule.database_postgres](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_ingress_rule) | resource |
+| [azuread_application.aws_credential_audience](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/application) | resource |
+| [azuread_service_principal.aws_credential_audience](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/service_principal) | resource |
+| [azurerm_container_registry.platform](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/container_registry) | resource |
+| [azurerm_resource_group.platform](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/resource_group) | resource |
+| [azurerm_service_plan.platform](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/service_plan) | resource |
 
 ## Inputs
 
@@ -87,6 +101,12 @@ No inputs.
 | <a name="output_alb_name"></a> [alb\_name](#output\_alb\_name) | the load balancer name -- looked up today through a data source in modules/dns-entry |
 | <a name="output_alb_security_group_id"></a> [alb\_security\_group\_id](#output\_alb\_security\_group\_id) | the load balancer's security group |
 | <a name="output_alb_zone_id"></a> [alb\_zone\_id](#output\_alb\_zone\_id) | the load balancer's hosted zone id, needed alongside `alb_dns_name` for an alias |
+| <a name="output_azure_aws_credential_audience_client_id"></a> [azure\_aws\_credential\_audience\_client\_id](#output\_azure\_aws\_credential\_audience\_client\_id) | Client ID of the Entra app registration Azure apps request as the audience when exchanging their identity for AWS credentials. |
+| <a name="output_azure_container_registry_id"></a> [azure\_container\_registry\_id](#output\_azure\_container\_registry\_id) | ID of the shared container registry, the scope for repository-conditioned role assignments. |
+| <a name="output_azure_container_registry_login_server"></a> [azure\_container\_registry\_login\_server](#output\_azure\_container\_registry\_login\_server) | Login server of the shared container registry, e.g. for image references. |
+| <a name="output_azure_container_registry_name"></a> [azure\_container\_registry\_name](#output\_azure\_container\_registry\_name) | Name of the shared container registry. |
+| <a name="output_azure_resource_group_name"></a> [azure\_resource\_group\_name](#output\_azure\_resource\_group\_name) | Resource group holding the shared Azure platform. |
+| <a name="output_azure_service_plan_id"></a> [azure\_service\_plan\_id](#output\_azure\_service\_plan\_id) | ID of the shared App Service plan every project's Web Apps run on. |
 | <a name="output_capacity_provider_name"></a> [capacity\_provider\_name](#output\_capacity\_provider\_name) | the EC2 capacity provider, `incubator-proc-ec2` -- the typo is the real name |
 | <a name="output_cluster_arn"></a> [cluster\_arn](#output\_cluster\_arn) | the ECS cluster arn |
 | <a name="output_cluster_name"></a> [cluster\_name](#output\_cluster\_name) | the ECS cluster name -- hardcoded today as `cluster` in modules/container |

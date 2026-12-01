@@ -1,0 +1,81 @@
+# The shared Azure platform every incubator project runs on: one App Service plan, one
+# container registry, and the Entra app registration apps use as the audience when they
+# exchange their managed identity for AWS credentials. See hackforla/incubator#310 and the
+# epic, hackforla/incubator#305.
+#
+# Everything is in the resource group `platform`, separate from the per-project resource
+# groups, so deleting a project's resource group can never take shared pieces with it.
+#
+# The Azure half of this module lives in files starting with `azure-`; everything else in
+# the module is AWS.
+
+locals {
+  # The module takes no variables (see main.tf), so it carries its own copy of the root's
+  # local.azure_tags. azurerm has no default_tags; the plan workflow fails any taggable
+  # Azure resource without managed-by.
+  azure_tags = {
+    managed-by = "terraform-incubator"
+  }
+}
+
+resource "azurerm_resource_group" "platform" {
+  name     = "platform"
+  location = "westus2"
+  tags     = local.azure_tags
+}
+
+# Every project's Web Apps run on this one plan. Recreating it would move the apps and
+# could change the inbound IP the apex domains' A records point at, hence prevent_destroy.
+# B3 because B1 had no capacity in West US 2 when tested on 2026-11-30 (hackforla/incubator#307).
+resource "azurerm_service_plan" "platform" {
+  name                = "incubator"
+  resource_group_name = azurerm_resource_group.platform.name
+  location            = azurerm_resource_group.platform.location
+  os_type             = "Linux"
+  sku_name            = "B3"
+  tags                = local.azure_tags
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# Repositories are named <project>/<type> (e.g. vrms/backend): one per codebase, shared by
+# every environment, as in ECR.
+#
+# role_assignment_mode has to be set at creation. Switching an existing registry
+# invalidates every client's token, and Microsoft documents no way back. In this mode
+# AcrPull/AcrPush are ignored and access is granted per repository with conditioned
+# Container Registry Repository Reader/Writer role assignments.
+resource "azurerm_container_registry" "platform" {
+  name                 = "hflaincubator" # globally unique, letters and digits only
+  resource_group_name  = azurerm_resource_group.platform.name
+  location             = azurerm_resource_group.platform.location
+  sku                  = "Basic"
+  admin_enabled        = false
+  role_assignment_mode = "AbacRepositoryPermissions"
+  tags                 = local.azure_tags
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# The audience Azure apps request when exchanging their managed identity token for AWS
+# credentials through the credential sidecar (hackforla/incubator#312). AWS trusts tokens
+# for this client ID through the IAM OIDC provider in hackforla/devops-security
+# (hackforla/devops-security#236). Requesting this audience, not a real Azure API, means
+# a token handed to AWS is useless against anything in Azure.
+#
+# It needs no permissions, secrets or redirect URIs. The service principal has to exist,
+# because a managed identity can only request a token for an audience that has one.
+# Entra objects can't be tagged.
+resource "azuread_application" "aws_credential_audience" {
+  display_name = "incubator-aws-credential-audience"
+  description  = "Token audience for Hack for LA incubator apps exchanging their Azure managed identity for AWS credentials. Managed by hackforla/incubator Terraform."
+}
+
+resource "azuread_service_principal" "aws_credential_audience" {
+  client_id   = azuread_application.aws_credential_audience.client_id
+  description = "Token audience for the incubator's Azure-to-AWS credential sidecar. Managed by hackforla/incubator Terraform."
+}
