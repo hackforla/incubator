@@ -70,6 +70,37 @@ resource "azurerm_container_registry" "platform" {
   tags                 = local.azure_tags
 }
 
+# Lets this repo's CI push the incubator's own shared images, such as the credential
+# sidecar (utilities/azure-aws-oidc-sidecar, hackforla/incubator#312), and nothing else.
+#
+# It goes to incubator-tf-apply because that is the identity this repo's CI already logs
+# in as on main; incubator-tf-plan is Reader only. Its Contributor role gives no push
+# rights here: in ABAC mode Owner, Contributor and Reader only manage the registry itself.
+# The condition limits the role to repositories whose name starts with "utilities/", so
+# project repositories (<project>/<type>) stay out of reach. The trailing slash matters:
+# without it "utilities" would also match e.g. "utilities-old/...".
+resource "azurerm_role_assignment" "registry_utilities_push" {
+  scope                = azurerm_container_registry.platform.id
+  role_definition_name = "Container Registry Repository Writer"
+  principal_id         = data.azurerm_user_assigned_identity.incubator_tf_apply.principal_id
+  principal_type       = "ServicePrincipal"
+  condition_version    = "2.0"
+  condition            = <<-EOT
+    (
+      (
+        !(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/content/read'})
+        AND !(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/metadata/read'})
+        AND !(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/content/write'})
+        AND !(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/metadata/write'})
+      )
+      OR
+      (
+        @Request[Microsoft.ContainerRegistry/registries/repositories:name] StringStartsWithIgnoreCase 'utilities/'
+      )
+    )
+  EOT
+}
+
 # The audience Azure apps request when exchanging their managed identity token for AWS
 # credentials through the credential sidecar (hackforla/incubator#312). AWS trusts tokens
 # for this client ID through the IAM OIDC provider in hackforla/devops-security
