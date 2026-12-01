@@ -38,6 +38,8 @@ No requirements.
 | <a name="provider_aws"></a> [aws](#provider\_aws) | n/a |
 | <a name="provider_azuread"></a> [azuread](#provider\_azuread) | n/a |
 | <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | n/a |
+| <a name="provider_random"></a> [random](#provider\_random) | n/a |
+| <a name="provider_time"></a> [time](#provider\_time) | n/a |
 
 ## Modules
 
@@ -85,8 +87,17 @@ No modules.
 | [azuread_application.aws_credential_audience](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/application) | resource |
 | [azuread_service_principal.aws_credential_audience](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/service_principal) | resource |
 | [azurerm_container_registry.platform](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/container_registry) | resource |
+| [azurerm_key_vault.platform](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/key_vault) | resource |
+| [azurerm_key_vault_secret.postgres_admin_password](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/key_vault_secret) | resource |
+| [azurerm_postgresql_flexible_server.platform](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/postgresql_flexible_server) | resource |
+| [azurerm_postgresql_flexible_server_configuration.platform_extensions](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/postgresql_flexible_server_configuration) | resource |
+| [azurerm_postgresql_flexible_server_firewall_rule.platform_all](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/postgresql_flexible_server_firewall_rule) | resource |
 | [azurerm_resource_group.platform](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/resource_group) | resource |
+| [azurerm_role_assignment.platform_vault_apply](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_service_plan.platform](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/service_plan) | resource |
+| [random_password.postgres_admin](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/password) | resource |
+| [time_sleep.platform_vault_apply](https://registry.terraform.io/providers/hashicorp/time/latest/docs/resources/sleep) | resource |
+| [azurerm_client_config.current](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/client_config) | data source |
 | [azurerm_user_assigned_identity.incubator_tf_apply](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/user_assigned_identity) | data source |
 
 ## Inputs
@@ -106,6 +117,10 @@ No inputs.
 | <a name="output_azure_container_registry_id"></a> [azure\_container\_registry\_id](#output\_azure\_container\_registry\_id) | ID of the shared container registry, the scope for repository-conditioned role assignments. |
 | <a name="output_azure_container_registry_login_server"></a> [azure\_container\_registry\_login\_server](#output\_azure\_container\_registry\_login\_server) | Login server of the shared container registry, e.g. for image references. |
 | <a name="output_azure_container_registry_name"></a> [azure\_container\_registry\_name](#output\_azure\_container\_registry\_name) | Name of the shared container registry. |
+| <a name="output_azure_key_vault_id"></a> [azure\_key\_vault\_id](#output\_azure\_key\_vault\_id) | ID of the platform Key Vault, which holds the Postgres admin password. |
+| <a name="output_azure_postgres_admin_login"></a> [azure\_postgres\_admin\_login](#output\_azure\_postgres\_admin\_login) | Admin login of the shared Azure PostgreSQL server. |
+| <a name="output_azure_postgres_admin_password"></a> [azure\_postgres\_admin\_password](#output\_azure\_postgres\_admin\_password) | Admin password of the shared Azure PostgreSQL server, for the root postgresql.azure provider. |
+| <a name="output_azure_postgres_fqdn"></a> [azure\_postgres\_fqdn](#output\_azure\_postgres\_fqdn) | Host name of the shared Azure PostgreSQL server. |
 | <a name="output_azure_resource_group_name"></a> [azure\_resource\_group\_name](#output\_azure\_resource\_group\_name) | Resource group holding the shared Azure platform. |
 | <a name="output_azure_service_plan_id"></a> [azure\_service\_plan\_id](#output\_azure\_service\_plan\_id) | ID of the shared App Service plan every project's Web Apps run on. |
 | <a name="output_capacity_provider_name"></a> [capacity\_provider\_name](#output\_capacity\_provider\_name) | the EC2 capacity provider, `incubator-proc-ec2` -- the typo is the real name |

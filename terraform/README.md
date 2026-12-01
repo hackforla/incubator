@@ -9,6 +9,7 @@
 | <a name="requirement_azuread"></a> [azuread](#requirement\_azuread) | ~> 3.10.0 |
 | <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | ~> 5.15.0 |
 | <a name="requirement_postgresql"></a> [postgresql](#requirement\_postgresql) | 1.25.0 |
+| <a name="requirement_time"></a> [time](#requirement\_time) | ~> 0.14.0 |
 
 ## Providers
 
@@ -48,6 +49,8 @@
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
+| <a name="input_azure_pgpassword"></a> [azure\_pgpassword](#input\_azure\_pgpassword) | Password for azure\_pguser. Unset (CI): the admin password Terraform generated and holds in state. | `string` | `null` | no |
+| <a name="input_azure_pguser"></a> [azure\_pguser](#input\_azure\_pguser) | Login the postgresql.azure provider connects to the shared Azure PostgreSQL server as. Unset (CI): the server's admin. Contributors running plan locally set terraform\_plan. | `string` | `null` | no |
 | <a name="input_pghost"></a> [pghost](#input\_pghost) | Endpoint of the shared RDS instance, incubator-prod-database. Not secret. | `string` | n/a | yes |
 | <a name="input_pgpassword"></a> [pgpassword](#input\_pgpassword) | Password for pguser. Also sets the RDS master password (password\_wo in database.tf), but only when password\_wo\_version is bumped, so a plan with another login's password changes nothing. | `string` | n/a | yes |
 | <a name="input_pguser"></a> [pguser](#input\_pguser) | Login the postgresql provider connects as. CI uses the default, the master user. Contributors running plan locally use terraform\_plan, a login that can read but not change anything. | `string` | `"postgres"` | no |
