@@ -42,11 +42,12 @@ locals {
 
   # kind and serverFarmId are written exactly as Azure stores them, or every plan shows
   # them as drift: a sidecar-mode app is "app,linux", and Azure returns "serverfarms" where
-  # azurerm's lookup says "serverFarms".
+  # azurerm's lookup says "serverFarms". try() because Terraform evaluates locals for
+  # AWS-only callers too, where there is no plan to look up.
   azure_web_app_body = {
     kind = "app,linux"
     properties = {
-      serverFarmId              = replace(one(data.azurerm_service_plan.platform[*].id), "Microsoft.Web/serverFarms", "Microsoft.Web/serverfarms")
+      serverFarmId              = try(replace(one(data.azurerm_service_plan.platform[*].id), "Microsoft.Web/serverFarms", "Microsoft.Web/serverfarms"), null)
       httpsOnly                 = true
       keyVaultReferenceIdentity = local.azure_project.identity_id
       siteConfig = {
