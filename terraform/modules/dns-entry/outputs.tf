@@ -1,4 +1,4 @@
 output "full_dns_name" {
-    value = "${var.subdomain}.${data.aws_route53_zone.this.name}"
+    value = local.hostname
     description = "full dns name, i.e. `qa.vrms.io`"
 }
