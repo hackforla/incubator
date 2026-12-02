@@ -23,8 +23,9 @@ secrets exist. **It never creates a secret:** an entry whose Key Vault secret Te
 hasn't declared is reported as `missing`.
 
 **Connection strings are refused, not copied.** Any value starting with `postgres://` or
-`postgresql://` is refused, whatever its name, because it would point the app back at RDS
-with the old credentials. Rebuild it from the Azure server's host and the new credentials
+`postgresql://`, including SQLAlchemy forms with a driver such as `postgresql+psycopg2://`,
+is refused, whatever its name, because it would point the app back at RDS with the old
+credentials. Rebuild it from the Azure server's host and the new credentials
 instead. Other schemes, such as VRMS's `mongodb+srv://`, are copied as they are.
 
 ## What you need
@@ -45,10 +46,13 @@ A JSON list, one entry per secret:
 [
   { "source": "/vrms/backend-{environment}-database-url" },
   { "source": "/vrms/backend-slack-bot-token" },
-  { "source": "home-unite-us-google-secret", "target": "fullstack-{environment}-google-secret" },
+  { "source": "vrms-example-api-key", "target": "backend-{environment}-example-api-key" },
   { "source": "/vrms/backend-{environment}-db-owner-password", "generated_db_credential": true }
 ]
 ```
+
+The third entry only shows the Secrets Manager form. No project has a Secrets Manager value
+to copy today: Home Unite Us's serve Cognito, which stays in AWS.
 
 | Key | Needed | Meaning |
 |---|---|---|

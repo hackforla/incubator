@@ -28,8 +28,10 @@ KEY_VAULT_RESOURCE = "https://vault.azure.net"
 KEY_VAULT_NAME_PATTERN = re.compile(r"^[0-9A-Za-z-]{1,127}$")
 
 # A copied connection string would point the app back at RDS with the old credentials.
-# These have to be rebuilt from the new server's host and credentials instead.
-REFUSED_SCHEMES = ("postgres://", "postgresql://")
+# These have to be rebuilt from the new server's host and credentials instead. Matches
+# postgres:// and postgresql://, with or without a SQLAlchemy driver suffix such as
+# postgresql+psycopg2:// (Home Unite Us qa's DATABASE_URL uses that form).
+REFUSED_SCHEME = re.compile(r"^postgres(?:ql)?(?:\+[a-z0-9_]+)?://", re.IGNORECASE)
 
 MAPPING_KEYS = {"source", "target", "generated_db_credential"}
 
@@ -267,7 +269,7 @@ def transfer(cli, entries, vault, dry_run, out=print):
                 )
             else:
                 value = read_aws_value(cli, source)
-                if value.strip().lower().startswith(REFUSED_SCHEMES):
+                if REFUSED_SCHEME.match(value.strip()):
                     outcome, detail = REFUSED, (
                         "a Postgres connection string; rebuild it for the new server"
                     )
