@@ -10,6 +10,52 @@
  * and a frontend that just runs with `/`, make sure that the backend has a lower listener
  * priority than the frontend, otherwise all traffic will be sent to the frontend.
  *
+ * ## Azure
+ *
+ * `aws_enabled` (default `true`) and `azure_enabled` (default `false`) choose where the
+ * container runs, so a project can run on both clouds while it migrates and drop AWS
+ * afterwards. **Turning `aws_enabled` off destroys the ECS service**, its task definition,
+ * target group, listener rule, log group and execution role.
+ *
+ * With `azure_enabled`, the container also runs as a Linux Web App, `hfla-<project>-<type>-<env>`
+ * (served at `<name>.azurewebsites.net`), on the shared App Service plan. Pass the project's
+ * `azure-project` module as `azure_project`. The app:
+ *
+ * 1. Runs in sidecar mode (`linuxFxVersion = SITECONTAINERS`), with the application as its
+ *    main container: `hflaincubator.azurecr.io/<project>/<application_type>:<azure_image_tag>`,
+ *    pulled with the project identity. `azure_image_tag` defaults to the environment name.
+ *    **The image must be in the registry before `azure_enabled` is set**: an app that
+ *    can't pull keeps failing to start, and after about a dozen failures App Service blocks
+ *    it for a few minutes.
+ * 2. Gets `container_environment` as app settings, with `azure_container_environment`
+ *    overriding entries by name (e.g. a database host that differs between the clouds), and
+ *    each of `container_environment_secrets` as a Key Vault reference built from its
+ *    `keyVaultSecretId` (the `secret` module's `key_vault_secret_id` output). Every container
+ *    in the app sees every app setting.
+ * 3. Uses `health_check_path`, keeps container logs for `azure_log_retention_days`, enforces
+ *    HTTPS and TLS 1.2, and has FTP and basic-auth publishing turned off.
+ * 4. Grants Website Contributor on itself to each of `azure_ci_principal_ids` (the
+ *    project's CI identity, from `cicd_integration`), so a deploy workflow can restart it.
+ *    Azure has no built-in role that grants only restart.
+ *
+ * ### The credential sidecar
+ *
+ * `azure_sidecar_enabled` adds the Azure-to-AWS credential sidecar
+ * (`utilities/azure-aws-oidc-sidecar`) and points the app's AWS SDK at it, so the app gets
+ * AWS credentials with no code change. The sidecar assumes this container's **task role**,
+ * the same role ECS uses: the role gains a second trust statement for the Entra OIDC
+ * provider, checking the shared audience and the project identity. Everything the role is
+ * allowed to do, including policies callers attach through `task_role_name`, therefore
+ * works on Azure too. The task role exists while either ECS or the sidecar needs it.
+ *
+ * ### Apex domains
+ *
+ * Set `azure_apex = true` for an app that serves an apex domain (e.g. `vrms.io`), whose
+ * A record points at the app's inbound IP. The app is then created from a second, identical
+ * resource block that carries `prevent_destroy`, because `prevent_destroy` can't be set from a
+ * variable. Changing `azure_apex` on an existing app moves it between the two blocks, which
+ * needs a one-off `moved` block or the app is destroyed and recreated.
+ *
  * ## Network modes
  *
  * `network_mode` is `awsvpc` by default. Each task then gets its own ENI, its own private
@@ -196,6 +242,49 @@ locals {
   tg_name = [for c in local.tg_candidates : c if length(c) <= 32][0]
 
   hostname_array = concat([var.hostname], var.additional_host_urls)
+
+  # The task role: ECS assumes it when AWS is on, the Azure credential sidecar when that is on.
+  azure_sidecar_enabled = var.azure_enabled && var.azure_sidecar_enabled
+  task_role_enabled     = var.aws_enabled || local.azure_sidecar_enabled
+
+  # The Entra tenant's IAM OIDC provider (hackforla/devops-security#236) and the shared
+  # audience apps request, the client ID of incubator-aws-credential-audience
+  # (terraform/platform/azure-main.tf). Both are fixed for the life of the tenant and the
+  # app registration; if the registration is ever recreated, update it here and in
+  # hackforla/devops-security.
+  entra_oidc_issuer  = "sts.windows.net/8d4de52f-0fe7-43d5-a950-f268f4a09ead/"
+  azure_aws_audience = "bb422364-5f6c-4950-bc83-170463db0a53"
+
+  task_role_trust_statements = concat(
+    var.aws_enabled ? [
+      {
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
+        Sid    = ""
+        Principal = {
+          Service = "ecs-tasks.amazonaws.com"
+        }
+      },
+    ] : [],
+    # Every identity in the tenant can get a token for the shared audience, so checking sub
+    # (the project identity's principal ID) is what stops any other Azure app assuming this.
+    local.azure_sidecar_enabled ? [
+      {
+        Sid    = "AzureCredentialSidecar"
+        Action = "sts:AssumeRoleWithWebIdentity"
+        Effect = "Allow"
+        Principal = {
+          Federated = "arn:aws:iam::035866691871:oidc-provider/${local.entra_oidc_issuer}"
+        }
+        Condition = {
+          StringEquals = {
+            "${local.entra_oidc_issuer}:aud" = local.azure_aws_audience
+            "${local.entra_oidc_issuer}:sub" = local.azure_project.identity_principal_id
+          }
+        }
+      },
+    ] : [],
+  )
 }
 
 // security group for the container
@@ -204,7 +293,7 @@ locals {
 // awsvpc only. A bridge task has no interface of its own to attach a group to; the host's
 // security group applies instead. The [0] addresses are mapped in moved.tf.
 resource "aws_security_group" "container" {
-  count = local.is_bridge ? 0 : 1
+  count = local.is_bridge || !var.aws_enabled ? 0 : 1
 
   name        = "ecs-container-${local.envappname}"
   description = "Container ${local.envappname}"
@@ -229,7 +318,7 @@ resource "aws_security_group" "container" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "container_ingress_port" {
-  count = local.is_bridge ? 0 : 1
+  count = local.is_bridge || !var.aws_enabled ? 0 : 1
 
   security_group_id = aws_security_group.container[0].id
   cidr_ipv4         = "10.10.0.0/16"
@@ -246,7 +335,7 @@ resource "aws_vpc_security_group_ingress_rule" "container_ingress_port" {
 }
 
 resource "aws_vpc_security_group_egress_rule" "allow_all_traffic" {
-  count = local.is_bridge ? 0 : 1
+  count = local.is_bridge || !var.aws_enabled ? 0 : 1
 
   security_group_id = aws_security_group.container[0].id
   cidr_ipv4         = "0.0.0.0/0"
@@ -261,6 +350,8 @@ resource "aws_vpc_security_group_egress_rule" "allow_all_traffic" {
 
 
 resource "aws_lb_target_group" "this" {
+  count = var.aws_enabled ? 1 : 0
+
   name                 = local.tg_name
   port                 = var.container_port
   deregistration_delay = 10
@@ -297,12 +388,14 @@ resource "aws_lb_target_group" "this" {
 }
 
 resource "aws_lb_listener_rule" "static" {
+  count = var.aws_enabled ? 1 : 0
+
   listener_arn = "arn:aws:elasticloadbalancing:us-west-2:035866691871:listener/app/incubator-prod-lb/7451adf77133ef36/390a225766a4daf3"
   priority     = var.listener_priority
 
   action {
     type             = "forward"
-    target_group_arn = aws_lb_target_group.this.arn
+    target_group_arn = aws_lb_target_group.this[0].arn
   }
 
   depends_on = [ aws_lb_target_group.this ]
@@ -321,22 +414,16 @@ resource "aws_lb_listener_rule" "static" {
 }
 
 
-// IAM role for the container
+// IAM role for the container. ECS runs the task as it, and the Azure credential sidecar
+// assumes it, so it exists while either needs it (local.task_role_enabled).
 resource "aws_iam_role" "instance" {
+  count = local.task_role_enabled ? 1 : 0
+
   name        = "ecs-container-${local.envappname}"
 
   assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Action = "sts:AssumeRole"
-        Effect = "Allow"
-        Sid    = ""
-        Principal = {
-          Service = "ecs-tasks.amazonaws.com"
-        }
-      },
-    ]
+    Version   = "2012-10-17"
+    Statement = local.task_role_trust_statements
   })
 
   tags = {
@@ -345,6 +432,8 @@ resource "aws_iam_role" "instance" {
 }
 
 resource "aws_iam_policy" "container_policy" {
+  count = local.task_role_enabled ? 1 : 0
+
   name        = "${var.project_name}-${var.application_type}-${var.environment}-task-policy"
   description = ""
   policy = jsonencode({
@@ -421,11 +510,15 @@ resource "aws_iam_policy" "container_policy" {
 # enables:
 #  aws ecs execute-command --cluster incubator-prod --container homeuniteus --task bea9b5813b5f42db8191b723ab9e6d9c --command /bin/bash --interactive
 resource "aws_iam_role_policy_attachment" "task_policy" {
-  role       = aws_iam_role.instance.name
-  policy_arn = aws_iam_policy.container_policy.arn
+  count = local.task_role_enabled ? 1 : 0
+
+  role       = aws_iam_role.instance[0].name
+  policy_arn = aws_iam_policy.container_policy[0].arn
 }
 
 resource "aws_cloudwatch_log_group" "this" {
+  count = var.aws_enabled ? 1 : 0
+
   name = "/ecs/${local.envappname}"
 
   tags = {
@@ -440,6 +533,8 @@ resource "aws_cloudwatch_log_group" "this" {
 // Naming trap: the shared role this replaces is *named* incubator-prod-ecs-task-role but is
 // an execution role. See hackforla/incubator#201.
 resource "aws_iam_role" "execution" {
+  count = var.aws_enabled ? 1 : 0
+
   name = "ecs-execution-${local.envappname}"
 
   assume_role_policy = jsonencode({
@@ -470,6 +565,8 @@ resource "aws_iam_role" "execution" {
 // on tags staying correct. No kms:Decrypt is granted -- parameters use the AWS-managed
 // alias/aws/ssm key, whose key policy already allows decryption through SSM.
 resource "aws_iam_policy" "execution_policy" {
+  count = var.aws_enabled ? 1 : 0
+
   name        = "${local.envappname}-execution-policy"
   description = "ECS execution role for ${local.envappname}: image pull, logs and secrets, scoped to project ${var.project_name}"
   policy = jsonencode({
@@ -505,8 +602,8 @@ resource "aws_iam_policy" "execution_policy" {
           "logs:PutLogEvents",
         ]
         Resource = [
-          aws_cloudwatch_log_group.this.arn,
-          "${aws_cloudwatch_log_group.this.arn}:*",
+          aws_cloudwatch_log_group.this[0].arn,
+          "${aws_cloudwatch_log_group.this[0].arn}:*",
         ]
       },
       {
@@ -524,11 +621,15 @@ resource "aws_iam_policy" "execution_policy" {
 }
 
 resource "aws_iam_role_policy_attachment" "execution_policy" {
-  role       = aws_iam_role.execution.name
-  policy_arn = aws_iam_policy.execution_policy.arn
+  count = var.aws_enabled ? 1 : 0
+
+  role       = aws_iam_role.execution[0].name
+  policy_arn = aws_iam_policy.execution_policy[0].arn
 }
 
 resource "aws_ecs_task_definition" "task" {
+  count = var.aws_enabled ? 1 : 0
+
   family = local.envappname
 
   container_definitions = jsonencode([
@@ -553,13 +654,13 @@ resource "aws_ecs_task_definition" "task" {
       logConfiguration = {
         logDriver = "awslogs",
         options = {
-          awslogs-group = aws_cloudwatch_log_group.this.name,
+          awslogs-group = aws_cloudwatch_log_group.this[0].name,
           awslogs-region = "us-west-2",
           awslogs-stream-prefix = "ecs"
         }
       }
       environment = var.container_environment
-      secrets = var.container_environment_secrets
+      secrets = [for s in var.container_environment_secrets : { name = s.name, valueFrom = s.valueFrom }]
       readonlyRootFilesystem = false
       initProcessEnabled     = true
     }, local.is_fargate ? {} : { memoryReservation = var.container_memory_reservation })
@@ -570,8 +671,8 @@ resource "aws_ecs_task_definition" "task" {
   # nothing uses it. See hackforla/incubator#201.
   requires_compatibilities = [ var.launch_type == "fargate" ? "FARGATE" : "EC2"]
   network_mode             = local.task_network_mode
-  task_role_arn            = aws_iam_role.instance.arn
-  execution_role_arn       = var.use_own_execution_role ? aws_iam_role.execution.arn : "arn:aws:iam::035866691871:role/incubator-prod-ecs-task-role"
+  task_role_arn            = aws_iam_role.instance[0].arn
+  execution_role_arn       = var.use_own_execution_role ? aws_iam_role.execution[0].arn : "arn:aws:iam::035866691871:role/incubator-prod-ecs-task-role"
   memory                   = local.task_memory
   cpu                      = local.task_cpu
 
@@ -582,11 +683,11 @@ resource "aws_ecs_task_definition" "task" {
 
 
 resource "aws_ecs_service" "fargate" {
-  count                  = 1
+  count                  = var.aws_enabled ? 1 : 0
   name                   = local.envappname
   cluster                = "incubator-prod"
   enable_execute_command = true
-  task_definition        = aws_ecs_task_definition.task.arn
+  task_definition        = aws_ecs_task_definition.task[0].arn
   launch_type            = var.launch_type == "fargate" ? "FARGATE" : "EC2"
   desired_count          = 1
 
@@ -627,7 +728,7 @@ resource "aws_ecs_service" "fargate" {
   load_balancer {
     container_name = local.envappname
     container_port = var.container_port
-    target_group_arn = aws_lb_target_group.this.arn
+    target_group_arn = aws_lb_target_group.this[0].arn
   }
 
   tags = {

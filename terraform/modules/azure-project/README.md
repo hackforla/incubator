@@ -20,10 +20,12 @@ in this module's resource group.
 
 The shared registry (`hflaincubator`, in `platform`) uses repository permissions, so
 `AcrPull` does nothing there. The project identity gets Container Registry Repository
-Reader conditioned on the repository name starting with `<project>/`. Repositories are
-named `<project>/<type>` (e.g. `vrms/backend`). The trailing slash in the condition
-matters: without it `vrms` would also match `vrms-something/`. Never assign this role
-without a condition, which makes it registry-wide.
+Reader conditioned on the repository name starting with `<project>/` or `utilities/`.
+Repositories are named `<project>/<type>` (e.g. `vrms/backend`); `utilities/` holds the
+incubator's own shared images, such as the credential sidecar, which every project's apps
+have to be able to pull. The trailing slash in the condition matters: without it `vrms`
+would also match `vrms-something/`. Never assign this role without a condition, which
+makes it registry-wide.
 
 ## Shared pieces are looked up by name
 
