@@ -14,6 +14,11 @@ output "azure_aws_credential_audience_client_id" {
 module "people-depot" {
     source = "./projects/people-depot"
 
+    providers = {
+        postgresql       = postgresql
+        postgresql.azure = postgresql.azure
+    }
+
     // peopledepot-dev.vrms.io sits in a zone the vrms project owns.
     vrms_zone_id = module.vrms.zone_id
 
@@ -23,10 +28,20 @@ module "people-depot" {
 
 module "civic-tech-jobs" {
     source = "./projects/civic-tech-jobs"
+
+    providers = {
+        postgresql       = postgresql
+        postgresql.azure = postgresql.azure
+    }
 }
 
 module "home-unite-us" {
     source = "./projects/home-unite-us"
+
+    providers = {
+        postgresql       = postgresql
+        postgresql.azure = postgresql.azure
+    }
 }
 
 module "vrms" {
@@ -54,6 +69,11 @@ module "access-the-data" {
 
 module "food-oasis" {
     source = "./projects/food-oasis"
+
+    providers = {
+        postgresql       = postgresql
+        postgresql.azure = postgresql.azure
+    }
 }
 
 

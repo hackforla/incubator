@@ -7,6 +7,12 @@ module "dev_dns_entry" {
 
 module "dev_database" {
    source = "../../modules/database"
+
+  providers = {
+    postgresql       = postgresql
+    postgresql.azure = postgresql.azure
+  }
+
    project_name = local.project_name_people_depot
    application_type = "backend"
    environment = "dev"

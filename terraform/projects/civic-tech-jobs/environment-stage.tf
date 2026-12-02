@@ -7,6 +7,12 @@ module "civic_tech_jobs_fullstack_stage_dns_entry" {
 
 module "civic_tech_jobs_stage_database" {
   source           = "../../modules/database"
+
+  providers = {
+    postgresql       = postgresql
+    postgresql.azure = postgresql.azure
+  }
+
   project_name     = local.project_name_civic_tech_jobs
   application_type = "fullstack"
   environment      = "stage"

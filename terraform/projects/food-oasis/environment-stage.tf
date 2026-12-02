@@ -50,6 +50,12 @@ moved {
 // not listed. No Food Oasis migration creates either of the last two.
 module "food_oasis_stage_database" {
   source           = "../../modules/database"
+
+  providers = {
+    postgresql       = postgresql
+    postgresql.azure = postgresql.azure
+  }
+
   project_name     = local.project_name_food_oasis
   application_type = "fullstack"
   environment      = "stage"
