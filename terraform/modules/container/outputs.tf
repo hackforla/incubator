@@ -32,3 +32,17 @@ output "azure_default_hostname" {
   description = "The Web App's `<name>.azurewebsites.net` hostname, which works before any custom hostname is bound. Null when `azure_enabled` is false."
   value       = try(local.azure_web_app.output.properties.defaultHostName, null)
 }
+
+# Everything the dns-entry module needs to bind a hostname to the app. try() because
+# Terraform evaluates outputs for AWS-only callers too.
+output "azure_web_app" {
+  description = "The Web App, for the `dns-entry` module's `azure_web_app` input. Null when `azure_enabled` is false."
+  value = var.azure_enabled ? {
+    id                            = try(local.azure_web_app.id, null)
+    name                          = try(local.azure_web_app.name, null)
+    resource_group_name           = local.azure_project.resource_group_name
+    default_hostname              = try(local.azure_web_app.output.properties.defaultHostName, null)
+    custom_domain_verification_id = try(local.azure_web_app.output.properties.customDomainVerificationId, null)
+    inbound_ip_address            = try(local.azure_web_app.output.properties.inboundIpAddress, null)
+  } : null
+}
