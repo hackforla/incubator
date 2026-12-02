@@ -246,6 +246,7 @@ No modules.
 | Name | Description |
 |------|-------------|
 | <a name="output_azure_default_hostname"></a> [azure\_default\_hostname](#output\_azure\_default\_hostname) | The Web App's `<name>.azurewebsites.net` hostname, which works before any custom hostname is bound. Null when `azure_enabled` is false. |
+| <a name="output_azure_web_app"></a> [azure\_web\_app](#output\_azure\_web\_app) | The Web App, for the `dns-entry` module's `azure_web_app` input. Null when `azure_enabled` is false. |
 | <a name="output_azure_web_app_id"></a> [azure\_web\_app\_id](#output\_azure\_web\_app\_id) | Resource ID of the Azure Web App. Null when `azure_enabled` is false. |
 | <a name="output_azure_web_app_name"></a> [azure\_web\_app\_name](#output\_azure\_web\_app\_name) | Name of the Azure Web App. Null when `azure_enabled` is false. |
 | <a name="output_execution_role_arn"></a> [execution\_role\_arn](#output\_execution\_role\_arn) | ARN of the execution role generated for this container. It pulls the image, writes logs and reads secrets, scoped to this container's project. |
