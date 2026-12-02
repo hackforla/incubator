@@ -19,52 +19,100 @@ variable "extensions" {
   description = "PostgreSQL extensions to create in the database, for example `[\"postgis\"]`. Extensions they depend on are installed with them by CASCADE, so list only the ones the application uses."
 }
 
+variable "aws_enabled" {
+  type        = bool
+  default     = true
+  description = "Create the database and roles on the shared RDS instance, and store the credentials in SSM."
+}
+
+variable "azure_enabled" {
+  type        = bool
+  default     = false
+  description = "Create the database and roles on the shared Azure server, and store the credentials in the project's Key Vault. Needs `key_vault_id`, and the `postgresql.azure` provider passed in (see above)."
+
+  validation {
+    condition     = !var.azure_enabled || var.key_vault_id != null
+    error_message = "azure_enabled needs key_vault_id."
+  }
+
+  validation {
+    condition     = var.aws_enabled || var.azure_enabled
+    error_message = "At least one of aws_enabled and azure_enabled must be true."
+  }
+}
+
+variable "key_vault_id" {
+  type        = string
+  default     = null
+  description = "ID of the project's Key Vault, the `key_vault_id` output of the `azure-project` module. Only used with `azure_enabled`."
+}
+
 
 
 
 output "host" {
-  value = data.aws_db_instance.shared.address
-  description = "hostname URL of RDS postgresql database"
+  value = one(data.aws_db_instance.shared[*].address)
+  description = "hostname URL of RDS postgresql database. Null when `aws_enabled` is false."
+}
+
+output "azure_host" {
+  value       = one(data.azurerm_postgresql_flexible_server.shared[*].fqdn)
+  description = "Hostname of the shared Azure PostgreSQL server. Null when `azure_enabled` is false."
 }
 
 output "port" {
   value = 5432
-  description = "running port of RDS postgresql database"
+  description = "running port of the postgresql database, the same on RDS and Azure"
 }
 
 output "database" {
-  value = postgresql_database.db.name
-  description = "name of created postgresql database"
+  value = try(postgresql_database.db[0].name, postgresql_database.azure_db[0].name)
+  description = "name of created postgresql database, the same on RDS and Azure"
 }
 
 output "owner_username" {
-  value = postgresql_role.db_owner.name
+  value = try(postgresql_role.db_owner[0].name, postgresql_role.azure_db_owner[0].name)
   description = "login username of 'owner' user"
 }
 
 output "user_username" {
-  value = postgresql_role.db_owner.name
+  value = try(postgresql_role.db_user[0].name, postgresql_role.azure_db_user[0].name)
   description = "login username of 'user' user"
 }
 
 output "viewer_username" {
-  value = postgresql_role.db_owner.name
+  value = try(postgresql_role.db_viewer[0].name, postgresql_role.azure_db_viewer[0].name)
   description = "login username of 'viewer' user"
 }
 
 output "owner_password_arn" {
   value = module.db_owner_password.arn
-  description = "SSM parameter ARN of password for 'owner' user"
+  description = "SSM parameter ARN of password for 'owner' user. Null when `aws_enabled` is false."
+}
+
+output "owner_password_key_vault_secret_id" {
+  value       = module.db_owner_password.key_vault_secret_id
+  description = "Versionless Key Vault secret ID of the password for 'owner' user, for the `container` module's `keyVaultSecretId`. Null when `azure_enabled` is false."
 }
 
 output "user_password_arn" {
   value = module.db_user_password.arn
-  description = "SSM parameter ARN of password for 'user' user"
+  description = "SSM parameter ARN of password for 'user' user. Null when `aws_enabled` is false."
+}
+
+output "user_password_key_vault_secret_id" {
+  value       = module.db_user_password.key_vault_secret_id
+  description = "Versionless Key Vault secret ID of the password for 'user' user, for the `container` module's `keyVaultSecretId`. Null when `azure_enabled` is false."
 }
 
 output "viewer_password_arn" {
   value = module.db_viewer_password.arn
-  description = "SSM parameter ARN of password for 'viewer' user"
+  description = "SSM parameter ARN of password for 'viewer' user. Null when `aws_enabled` is false."
+}
+
+output "viewer_password_key_vault_secret_id" {
+  value       = module.db_viewer_password.key_vault_secret_id
+  description = "Versionless Key Vault secret ID of the password for 'viewer' user, for the `container` module's `keyVaultSecretId`. Null when `azure_enabled` is false."
 }
 
 output "owner_password" {

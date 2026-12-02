@@ -7,6 +7,12 @@ module "qa_dns_entry" {
 
 module "database_dev" {
    source = "../../modules/database"
+
+  providers = {
+    postgresql       = postgresql
+    postgresql.azure = postgresql.azure
+  }
+
    project_name = local.project_name
    application_type = "fullstack"
    environment = "qa"
