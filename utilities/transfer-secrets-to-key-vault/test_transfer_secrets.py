@@ -173,6 +173,25 @@ class TransferTest(unittest.TestCase):
         _, out, _ = self.run_main(cli)
         self.assertEqual(self.outcomes(out)[0], ts.REFUSED)
 
+    def test_refuses_sqlalchemy_postgres_urls(self):
+        for value in ["postgresql+psycopg2://u:p@host/db", "postgres+asyncpg://u:p@host/db",
+                      "PostgreSQL+pg8000://u:p@host/db"]:
+            with self.subTest(value=value):
+                cli = standard_cli()
+                cli.ssm["/demo/backend-test-plain"] = value
+                _, out, _ = self.run_main(cli)
+                self.assertEqual(self.outcomes(out)[0], ts.REFUSED)
+                self.assertEqual(cli.vault["backend-test-plain"], " ")
+
+    def test_copies_values_that_only_look_like_postgres(self):
+        for value in ["mongodb+srv://u:p@cluster/db", "https://postgres.example.org/",
+                      "postgresql-is-not-a-scheme", "my postgres://url"]:
+            with self.subTest(value=value):
+                cli = standard_cli()
+                cli.ssm["/demo/backend-test-plain"] = value
+                _, out, _ = self.run_main(cli)
+                self.assertEqual(self.outcomes(out)[0], ts.COPIED)
+
     def test_dry_run_writes_nothing(self):
         cli = standard_cli()
         code, out, err = self.run_main(cli, "--dry-run")
