@@ -10,6 +10,52 @@ forwarding traffic to the service. If you have a backend that runs with the path
 and a frontend that just runs with `/`, make sure that the backend has a lower listener
 priority than the frontend, otherwise all traffic will be sent to the frontend.
 
+## Azure
+
+`aws_enabled` (default `true`) and `azure_enabled` (default `false`) choose where the
+container runs, so a project can run on both clouds while it migrates and drop AWS
+afterwards. **Turning `aws_enabled` off destroys the ECS service**, its task definition,
+target group, listener rule, log group and execution role.
+
+With `azure_enabled`, the container also runs as a Linux Web App, `hfla-<project>-<type>-<env>`
+(served at `<name>.azurewebsites.net`), on the shared App Service plan. Pass the project's
+`azure-project` module as `azure_project`. The app:
+
+1. Runs in sidecar mode (`linuxFxVersion = SITECONTAINERS`), with the application as its
+   main container: `hflaincubator.azurecr.io/<project>/<application_type>:<azure_image_tag>`,
+   pulled with the project identity. `azure_image_tag` defaults to the environment name.
+   **The image must be in the registry before `azure_enabled` is set**: an app that
+   can't pull keeps failing to start, and after about a dozen failures App Service blocks
+   it for a few minutes.
+2. Gets `container_environment` as app settings, with `azure_container_environment`
+   overriding entries by name (e.g. a database host that differs between the clouds), and
+   each of `container_environment_secrets` as a Key Vault reference built from its
+   `keyVaultSecretId` (the `secret` module's `key_vault_secret_id` output). Every container
+   in the app sees every app setting.
+3. Uses `health_check_path`, keeps container logs for `azure_log_retention_days`, enforces
+   HTTPS and TLS 1.2, and has FTP and basic-auth publishing turned off.
+4. Grants Website Contributor on itself to each of `azure_ci_principal_ids` (the
+   project's CI identity, from `cicd_integration`), so a deploy workflow can restart it.
+   Azure has no built-in role that grants only restart.
+
+### The credential sidecar
+
+`azure_sidecar_enabled` adds the Azure-to-AWS credential sidecar
+(`utilities/azure-aws-oidc-sidecar`) and points the app's AWS SDK at it, so the app gets
+AWS credentials with no code change. The sidecar assumes this container's **task role**,
+the same role ECS uses: the role gains a second trust statement for the Entra OIDC
+provider, checking the shared audience and the project identity. Everything the role is
+allowed to do, including policies callers attach through `task_role_name`, therefore
+works on Azure too. The task role exists while either ECS or the sidecar needs it.
+
+### Apex domains
+
+Set `azure_apex = true` for an app that serves an apex domain (e.g. `vrms.io`), whose
+A record points at the app's inbound IP. The app is then created from a second, identical
+resource block that carries `prevent_destroy`, because `prevent_destroy` can't be set from a
+variable. Changing `azure_apex` on an existing app moves it between the two blocks, which
+needs a one-off `moved` block or the app is destroyed and recreated.
+
 ## Network modes
 
 `network_mode` is `awsvpc` by default. Each task then gets its own ENI, its own private
@@ -126,6 +172,8 @@ No requirements.
 | Name | Version |
 |------|---------|
 | <a name="provider_aws"></a> [aws](#provider\_aws) | n/a |
+| <a name="provider_azapi"></a> [azapi](#provider\_azapi) | n/a |
+| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | n/a |
 
 ## Modules
 
@@ -149,6 +197,13 @@ No modules.
 | [aws_security_group.container](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group) | resource |
 | [aws_vpc_security_group_egress_rule.allow_all_traffic](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_egress_rule) | resource |
 | [aws_vpc_security_group_ingress_rule.container_ingress_port](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_ingress_rule) | resource |
+| [azapi_resource.main_container](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) | resource |
+| [azapi_resource.sidecar_container](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) | resource |
+| [azapi_resource.web_app](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) | resource |
+| [azapi_resource.web_app_apex](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) | resource |
+| [azapi_update_resource.basic_auth_off](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/update_resource) | resource |
+| [azapi_update_resource.logs](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/update_resource) | resource |
+| [azurerm_role_assignment.web_app_ci](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 
 ## Inputs
 
@@ -156,10 +211,20 @@ No modules.
 |------|-------------|------|---------|:--------:|
 | <a name="input_additional_host_urls"></a> [additional\_host\_urls](#input\_additional\_host\_urls) | if multiple hostnames route to this container. For example, both `www.vrms.io` and `vrms.io` | `list(string)` | `[]` | no |
 | <a name="input_application_type"></a> [application\_type](#input\_application\_type) | defines what type of application is running, fullstack, client, backend, etc. will be used for cloudwatch logs | `string` | n/a | yes |
+| <a name="input_aws_enabled"></a> [aws\_enabled](#input\_aws\_enabled) | Run the container on ECS. Turning it off destroys the ECS service, task definition, target group, listener rule, log group and execution role. | `bool` | `true` | no |
+| <a name="input_azure_apex"></a> [azure\_apex](#input\_azure\_apex) | Set for a Web App that serves an apex domain. It is then created with `prevent_destroy`; see "Apex domains" above. | `bool` | `false` | no |
+| <a name="input_azure_ci_principal_ids"></a> [azure\_ci\_principal\_ids](#input\_azure\_ci\_principal\_ids) | Principal IDs granted Website Contributor on the Web App, so a deploy workflow can restart it: normally `[module.<project>_cicd.azure_principal_id]`. | `list(string)` | `[]` | no |
+| <a name="input_azure_container_environment"></a> [azure\_container\_environment](#input\_azure\_container\_environment) | Environment variables for the Web App only, overriding `container_environment` entries of the same name. For values that differ between the clouds, such as a database host. | <pre>list(object({<br/>    name  = string<br/>    value = string<br/>  }))</pre> | `[]` | no |
+| <a name="input_azure_enabled"></a> [azure\_enabled](#input\_azure\_enabled) | Run the container as an Azure Web App. Needs `azure_project`, and the image already in the registry. | `bool` | `false` | no |
+| <a name="input_azure_image_tag"></a> [azure\_image\_tag](#input\_azure\_image\_tag) | Tag of `<project>/<application_type>` in the registry for the Web App to run. Defaults to the environment name, which the deploy workflow pushes; set a commit tag to pin one. | `string` | `null` | no |
+| <a name="input_azure_log_retention_days"></a> [azure\_log\_retention\_days](#input\_azure\_log\_retention\_days) | Days the Web App keeps container logs. | `number` | `7` | no |
+| <a name="input_azure_project"></a> [azure\_project](#input\_azure\_project) | The project's `azure-project` module, passed whole (e.g. `azure_project = module.azure_project`). Only used with `azure_enabled`. | <pre>object({<br/>    resource_group_id     = string<br/>    resource_group_name   = string<br/>    location              = string<br/>    identity_id           = string<br/>    identity_client_id    = string<br/>    identity_principal_id = string<br/>  })</pre> | `null` | no |
+| <a name="input_azure_sidecar_enabled"></a> [azure\_sidecar\_enabled](#input\_azure\_sidecar\_enabled) | Run the Azure-to-AWS credential sidecar beside the app, so the app's AWS SDK gets credentials for this container's task role. | `bool` | `false` | no |
+| <a name="input_azure_sidecar_image_tag"></a> [azure\_sidecar\_image\_tag](#input\_azure\_sidecar\_image\_tag) | Tag of `utilities/azure-aws-oidc-sidecar` in the registry: a commit SHA, since the sidecar has no `latest` tag. | `string` | `"fd8d0e1"` | no |
 | <a name="input_container_cpu"></a> [container\_cpu](#input\_container\_cpu) | CPU allocation for the container. 1024 is a full vCPU. Typically containers can run on much less | `number` | `256` | no |
 | <a name="input_container_environment"></a> [container\_environment](#input\_container\_environment) | a list of name/value pairs of environmental variables. example: `{name = 'environment', value = 'production'}` | <pre>list(object({<br/>    name = string<br/>    value = string<br/>  }))</pre> | n/a | yes |
-| <a name="input_container_environment_secrets"></a> [container\_environment\_secrets](#input\_container\_environment\_secrets) | similar to `container_environment`, but values are set from secrets. Database credentails and such should use this. example: `{name = 'postgresql_password', valueFrom = (SECRET_ARN)}`. If you are using the `secret` terraform module, the ARN is an output value | <pre>list(object({<br/>    name = string<br/>    valueFrom = string<br/>  }))</pre> | `[]` | no |
-| <a name="input_container_image"></a> [container\_image](#input\_container\_image) | The full address of the ECR image used by the container: for example `035866691871.dkr.ecr.us-west-2.amazonaws.com/civic-tech-index-backend:77845e0` | `string` | n/a | yes |
+| <a name="input_container_environment_secrets"></a> [container\_environment\_secrets](#input\_container\_environment\_secrets) | similar to `container_environment`, but values are set from secrets. Database credentails and such should use this. example: `{name = 'postgresql_password', valueFrom = (SECRET_ARN), keyVaultSecretId = (KEY VAULT SECRET ID)}`. With the `secret` module, `valueFrom` is its `arn` output (needed when `aws_enabled`) and `keyVaultSecretId` its `key_vault_secret_id` output (needed when `azure_enabled`). | <pre>list(object({<br/>    name             = string<br/>    valueFrom        = optional(string)<br/>    keyVaultSecretId = optional(string)<br/>  }))</pre> | `[]` | no |
+| <a name="input_container_image"></a> [container\_image](#input\_container\_image) | The full address of the ECR image used by the container: for example `035866691871.dkr.ecr.us-west-2.amazonaws.com/civic-tech-index-backend:77845e0`. Required when `aws_enabled`; the Azure image is set by `azure_image_tag`. | `string` | `null` | no |
 | <a name="input_container_memory"></a> [container\_memory](#input\_container\_memory) | memory allocation in MB. 1024 is one full gig of memory | `number` | `1024` | no |
 | <a name="input_container_memory_reservation"></a> [container\_memory\_reservation](#input\_container\_memory\_reservation) | Soft memory limit in MiB. ECS subtracts this from a container instance when placing the task; the container may burst above it up to `container_memory`, which stays the hard cap. EC2 launch type only. | `number` | `256` | no |
 | <a name="input_container_port"></a> [container\_port](#input\_container\_port) | what port this container opens up to the outside | `number` | n/a | yes |
@@ -168,9 +233,9 @@ No modules.
 | <a name="input_environment"></a> [environment](#input\_environment) | n/a | `string` | n/a | yes |
 | <a name="input_health_check_matcher"></a> [health\_check\_matcher](#input\_health\_check\_matcher) | HTTP codes the load balancer health check accepts as healthy, comma-separated or as a range, for example `200-299` | `string` | `"200,400,404"` | no |
 | <a name="input_health_check_path"></a> [health\_check\_path](#input\_health\_check\_path) | path for load balancer health checks. This path should return HTTP 200 if the app is up. This path does not need to follow the prefix of `path`, it can be any path | `string` | `"/"` | no |
-| <a name="input_hostname"></a> [hostname](#input\_hostname) | hostname for load balancer routing, ex: "www.vrms.io" | `string` | n/a | yes |
+| <a name="input_hostname"></a> [hostname](#input\_hostname) | hostname for load balancer routing, ex: "www.vrms.io". Required when `aws_enabled`. | `string` | `null` | no |
 | <a name="input_launch_type"></a> [launch\_type](#input\_launch\_type) | infrastructure type, either `ec2` or `fargate`. Always use `ec2` unless you have a good reason | `string` | `"fargate"` | no |
-| <a name="input_listener_priority"></a> [listener\_priority](#input\_listener\_priority) | rule priority for load balancer rules. Make sure that rules with a longer path, `/api/v1/*` have a LOWER priority (evaluated first) than shorter ones, `/*` | `number` | n/a | yes |
+| <a name="input_listener_priority"></a> [listener\_priority](#input\_listener\_priority) | rule priority for load balancer rules. Make sure that rules with a longer path, `/api/v1/*` have a LOWER priority (evaluated first) than shorter ones, `/*`. Required when `aws_enabled`. | `number` | `null` | no |
 | <a name="input_network_mode"></a> [network\_mode](#input\_network\_mode) | Task networking, either `awsvpc` (the default) or `bridge`. `bridge` shares the host's interface and uses no ENI, which is how many services fit on one small instance; see "Network modes" at the top of this page. Fargate supports only `awsvpc`. | `string` | `"awsvpc"` | no |
 | <a name="input_path"></a> [path](#input\_path) | path for load balancer routing, for example `/api/*` | `string` | `null` | no |
 | <a name="input_project_name"></a> [project\_name](#input\_project\_name) | HfLA project name (vrms, home-unite-us, civic-tech-index, etc). This is what the `project` tag carries, so it must be the project name from the tag standard -- never an application, environment or repository name. | `any` | n/a | yes |
@@ -180,6 +245,9 @@ No modules.
 
 | Name | Description |
 |------|-------------|
+| <a name="output_azure_default_hostname"></a> [azure\_default\_hostname](#output\_azure\_default\_hostname) | The Web App's `<name>.azurewebsites.net` hostname, which works before any custom hostname is bound. Null when `azure_enabled` is false. |
+| <a name="output_azure_web_app_id"></a> [azure\_web\_app\_id](#output\_azure\_web\_app\_id) | Resource ID of the Azure Web App. Null when `azure_enabled` is false. |
+| <a name="output_azure_web_app_name"></a> [azure\_web\_app\_name](#output\_azure\_web\_app\_name) | Name of the Azure Web App. Null when `azure_enabled` is false. |
 | <a name="output_execution_role_arn"></a> [execution\_role\_arn](#output\_execution\_role\_arn) | ARN of the execution role generated for this container. It pulls the image, writes logs and reads secrets, scoped to this container's project. |
 | <a name="output_execution_role_name"></a> [execution\_role\_name](#output\_execution\_role\_name) | IAM role name of the execution role generated for this container. |
 | <a name="output_task_role_arn"></a> [task\_role\_arn](#output\_task\_role\_arn) | ARN of the task role that this container uses. This is the role application code runs as, and the place project-specific AWS permissions go. See [Container Permissions](https://github.com/hackforla/incubator/wiki/Container-Permissions) on the incubator wiki for what it already grants and how to add to it. |
