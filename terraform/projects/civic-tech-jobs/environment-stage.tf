@@ -4,11 +4,10 @@ module "civic_tech_jobs_fullstack_stage_dns_entry" {
   subdomain = "stage"
   zone_id   = aws_route53_zone.this.zone_id
 
-  // Azure (hackforla/incubator#318): writes asuid.stage and binds the hostname to the Web App.
-  // target = "azure" is the cutover.
+  // Served by the Azure Web App since hackforla/incubator#318.
   azure_enabled = true
   azure_web_app = module.civic_tech_jobs_fullstack_stage_service.azure_web_app
-  target        = "aws"
+  target        = "azure"
 }
 
 module "civic_tech_jobs_stage_database" {
