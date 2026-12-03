@@ -37,12 +37,21 @@ resource "aws_route53_record" "apex" {
   }
 }
 
-resource "aws_route53_record" "api" {
-  zone_id = aws_route53_zone.this.zone_id
-  name    = "api.civictechindex.org"
-  type    = "CNAME"
-  ttl     = 300
-  records = ["incubator-prod-lb-569274394.us-west-2.elb.amazonaws.com"]
+// api moved into dns-entry for the move to Azure (hackforla/incubator#317), the same way as
+// api-stage below. The moved block targets www without [0]: dns-entry's own moved block
+// carries it on to www[0], and targeting www[0] here conflicts with it.
+module "api_dns" {
+  source        = "../../modules/dns-entry"
+  zone_id       = aws_route53_zone.this.zone_id
+  subdomain     = "api"
+  azure_enabled = true
+  azure_web_app = module.backend_prod_service.azure_web_app
+  target        = "aws"
+}
+
+moved {
+  from = aws_route53_record.api
+  to   = module.api_dns.aws_route53_record.www
 }
 
 // api-stage moved into dns-entry for the move to Azure (hackforla/incubator#316).
