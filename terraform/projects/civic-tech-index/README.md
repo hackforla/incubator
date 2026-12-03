@@ -13,12 +13,14 @@ No requirements.
 
 | Name | Source | Version |
 |------|--------|---------|
+| <a name="module_api_dns"></a> [api\_dns](#module\_api\_dns) | ../../modules/dns-entry | n/a |
 | <a name="module_api_stage_dns"></a> [api\_stage\_dns](#module\_api\_stage\_dns) | ../../modules/dns-entry | n/a |
 | <a name="module_azure"></a> [azure](#module\_azure) | ../../modules/azure-project | n/a |
 | <a name="module_backend_prod_service"></a> [backend\_prod\_service](#module\_backend\_prod\_service) | ../../modules/container | n/a |
 | <a name="module_backend_stage_service"></a> [backend\_stage\_service](#module\_backend\_stage\_service) | ../../modules/container | n/a |
 | <a name="module_certificate"></a> [certificate](#module\_certificate) | ../../modules/acm-certificate | n/a |
 | <a name="module_ecr_backend"></a> [ecr\_backend](#module\_ecr\_backend) | ../../modules/ecr | n/a |
+| <a name="module_prod_database"></a> [prod\_database](#module\_prod\_database) | ../../modules/database | n/a |
 | <a name="module_prod_database_password_secret"></a> [prod\_database\_password\_secret](#module\_prod\_database\_password\_secret) | ../../modules/secret | n/a |
 | <a name="module_prod_database_username_secret"></a> [prod\_database\_username\_secret](#module\_prod\_database\_username\_secret) | ../../modules/secret | n/a |
 | <a name="module_stage_database"></a> [stage\_database](#module\_stage\_database) | ../../modules/database | n/a |
@@ -28,7 +30,6 @@ No requirements.
 | Name | Type |
 |------|------|
 | [aws_route53_record.apex](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
-| [aws_route53_record.api](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
 | [aws_route53_zone.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_zone) | resource |
 | [aws_s3_bucket.website](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket) | resource |
 | [aws_s3_bucket_policy.website](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_policy) | resource |
