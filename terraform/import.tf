@@ -235,11 +235,6 @@ import {
 }
 
 import {
-  to = module.civic-tech-index.aws_route53_record.api
-  id = "Z06388811ED8NRSEUZU7A_api.civictechindex.org_CNAME"
-}
-
-import {
   to = module.civic-tech-index.module.certificate.aws_route53_record.validation["civictechindex.org"]
   id = "Z06388811ED8NRSEUZU7A__9aed66007870880679080f7176758008.civictechindex.org_CNAME"
 }
