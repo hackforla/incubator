@@ -29,6 +29,11 @@
 # Running it: Actions tab -> "deploy to azure" -> "Run workflow", then pick the branch to build
 # from and the environment to deploy to. Any branch can be deployed to any listed environment.
 #
+# The first push, before the Web App exists: tick "Push only". The image is built and pushed,
+# and the restart and health check are skipped. The Incubator's Terraform needs the image in
+# the registry before it creates the Web App, and an app whose image won't pull keeps failing
+# and is soon blocked. A run without "Push only" fails at the restart if the app doesn't exist.
+#
 # Deploying a branch automatically on every push:
 #   Make a second copy of this file per branch you want tied to an environment, e.g.
 #   .github/workflows/deploy-to-azure-stage.yml for a `stage` branch, and in that copy:
@@ -55,6 +60,11 @@ on:
         # Incubator, e.g. dev, stage, qa, prod.
         options:
           - YOU MUST FILL THIS OUT
+      push_only:
+        description: Push only (build and push the image without restarting the Web App, e.g. before the Web App exists)
+        required: false
+        type: boolean
+        default: false
 
 env:
   # --- Project settings ------------------------------------------------------------------
@@ -146,7 +156,10 @@ jobs:
           # The pushed image's digest, which the Web App reports for the image it is running.
           echo "IMAGE_DIGEST=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE_REPOSITORY:$IMAGE_TAG" | cut -d@ -f2)" >> "$GITHUB_ENV"
 
+      # Skipped when "Push only" is ticked. A copy tied to a branch has no inputs, so
+      # inputs.push_only is empty there and these steps always run.
       - name: Restart the Web App
+        if: ${{ !inputs.push_only }}
         run: |
           az webapp restart --resource-group "$RESOURCE_GROUP" --name "$WEB_APP"
 
@@ -155,6 +168,7 @@ jobs:
       # image just built, then for the health check, then checks the new container is still
       # the one running.
       - name: Wait for the new container to start and pass its health check
+        if: ${{ !inputs.push_only }}
         run: |
           deadline=$((SECONDS + HEALTH_TIMEOUT))
           # Prints "<image digest> <status>". Fields Azure leaves empty, such as the digest of a
@@ -196,3 +210,8 @@ jobs:
             exit 1
           fi
           echo "The new container is running and $url returned 200"
+
+      - name: Report a push-only run
+        if: ${{ inputs.push_only }}
+        run: |
+          echo "Pushed $IMAGE_REPOSITORY:$IMAGE_TAG and :$COMMIT_TAG ($IMAGE_DIGEST). The Web App was not restarted."
