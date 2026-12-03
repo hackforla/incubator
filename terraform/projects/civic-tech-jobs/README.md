@@ -14,6 +14,7 @@ No requirements.
 
 | Name | Source | Version |
 |------|--------|---------|
+| <a name="module_azure"></a> [azure](#module\_azure) | ../../modules/azure-project | n/a |
 | <a name="module_certificate_stage"></a> [certificate\_stage](#module\_certificate\_stage) | ../../modules/acm-certificate | n/a |
 | <a name="module_civic_tech_jobs_cicd"></a> [civic\_tech\_jobs\_cicd](#module\_civic\_tech\_jobs\_cicd) | ../../modules/cicd_integration | n/a |
 | <a name="module_civic_tech_jobs_ecr_fullstack"></a> [civic\_tech\_jobs\_ecr\_fullstack](#module\_civic\_tech\_jobs\_ecr\_fullstack) | ../../modules/ecr | n/a |

@@ -16,6 +16,12 @@ module "civic_tech_jobs_stage_database" {
   project_name     = local.project_name_civic_tech_jobs
   application_type = "fullstack"
   environment      = "stage"
+
+  // The same database and roles on the Azure server, with the same passwords
+  // (hackforla/incubator#318). The data is copied by hand before the Web App starts, because
+  // the image runs migrate at startup and would otherwise create empty tables first.
+  azure_enabled = true
+  key_vault_id  = module.azure.key_vault_id
 }
 
 resource "random_password" "cookie_key" {
