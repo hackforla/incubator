@@ -34,6 +34,14 @@ explicitly through every module level. A project that calls this module needs:
 
 Other providers are still inherited as usual.
 
+## Tables outside `public`
+
+The roles' grants cover the `public` schema only. An application whose tables live in a
+schema of their own (Civic Tech Index, whose databases were created by the old
+multi-tenant module, keeps them in a schema named after the database) sets `search_path`
+and connects as the owner role, which then owns the schema it restores. See
+hackforla/incubator#316.
+
 ## Requirements
 
 | Name | Version |
@@ -89,6 +97,7 @@ Other providers are still inherited as usual.
 | <a name="input_extensions"></a> [extensions](#input\_extensions) | PostgreSQL extensions to create in the database, for example `["postgis"]`. Extensions they depend on are installed with them by CASCADE, so list only the ones the application uses. | `set(string)` | `[]` | no |
 | <a name="input_key_vault_id"></a> [key\_vault\_id](#input\_key\_vault\_id) | ID of the project's Key Vault, the `key_vault_id` output of the `azure-project` module. Only used with `azure_enabled`. | `string` | `null` | no |
 | <a name="input_project_name"></a> [project\_name](#input\_project\_name) | HfLA project name (vrms, home-unite-us, etc) | `string` | n/a | yes |
+| <a name="input_search_path"></a> [search\_path](#input\_search\_path) | Schemas set as the `search_path` of all three roles, for an application whose tables are not in `public`, for example `["cti_stage"]`. Left unset, the roles keep PostgreSQL's default. | `list(string)` | `null` | no |
 
 ## Outputs
 
