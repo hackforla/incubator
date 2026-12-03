@@ -38,9 +38,9 @@ resource "azurerm_resource_group" "platform" {
 }
 
 # Every project's Web Apps run on this one plan. Recreating it would move the apps and
-# could change the inbound IP the apex domains' A records point at, so it normally
-# carries prevent_destroy. Lifted for the move to West Central US only, while the plan is
-# still empty, and restored in the next change (hackforla/incubator#311).
+# could change the inbound IP the apex domains' A records point at, hence prevent_destroy.
+# It was lifted only for the move to West Central US (hackforla/incubator#331), while the
+# plan was empty.
 resource "azurerm_service_plan" "platform" {
   name                = "incubator"
   resource_group_name = azurerm_resource_group.platform.name
@@ -48,6 +48,10 @@ resource "azurerm_service_plan" "platform" {
   os_type             = "Linux"
   sku_name            = "B3"
   tags                = local.azure_tags
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # Repositories are named <project>/<type> (e.g. vrms/backend): one per codebase, shared by
@@ -58,8 +62,8 @@ resource "azurerm_service_plan" "platform" {
 # AcrPull/AcrPush are ignored and access is granted per repository with conditioned
 # Container Registry Repository Reader/Writer role assignments.
 #
-# Normally prevent_destroy; lifted for the move to West Central US only, while the
-# registry is still empty, and restored in the next change (hackforla/incubator#311).
+# prevent_destroy, because recreating it loses every image. It was lifted only for the
+# move to West Central US (hackforla/incubator#331), while the registry was empty.
 resource "azurerm_container_registry" "platform" {
   name                 = "hflaincubator" # globally unique, letters and digits only
   resource_group_name  = azurerm_resource_group.platform.name
@@ -68,6 +72,10 @@ resource "azurerm_container_registry" "platform" {
   admin_enabled        = false
   role_assignment_mode = "AbacRepositoryPermissions"
   tags                 = local.azure_tags
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # Lets this repo's CI push the incubator's own shared images, such as the credential
