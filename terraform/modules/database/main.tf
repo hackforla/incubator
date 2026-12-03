@@ -33,6 +33,14 @@
  * - the same `providers` map on each call to this module.
  *
  * Other providers are still inherited as usual.
+ *
+ * ## Tables outside `public`
+ *
+ * The roles' grants cover the `public` schema only. An application whose tables live in a
+ * schema of their own (Civic Tech Index, whose databases were created by the old
+ * multi-tenant module, keeps them in a schema named after the database) sets `search_path`
+ * and connects as the owner role, which then owns the schema it restores. See
+ * hackforla/incubator#316.
  */
 
 // terraform-docs-ignore
@@ -110,6 +118,8 @@ resource "postgresql_role" "db_owner" {
   name     = "${local.name}_owner"
   login    = true
   password = module.db_owner_password.value
+
+  search_path = var.search_path
 }
 
 resource "postgresql_role" "db_user" {
@@ -118,6 +128,8 @@ resource "postgresql_role" "db_user" {
   name     = "${local.name}_user"
   login    = true
   password = module.db_user_password.value
+
+  search_path = var.search_path
 }
 
 resource "postgresql_role" "db_viewer" {
@@ -126,6 +138,8 @@ resource "postgresql_role" "db_viewer" {
   name     = "${local.name}_viewer"
   login    = true
   password = module.db_viewer_password.value
+
+  search_path = var.search_path
 }
 
 
@@ -259,6 +273,8 @@ resource "postgresql_role" "azure_db_owner" {
   name     = "${local.name}_owner"
   login    = true
   password = module.db_owner_password.value
+
+  search_path = var.search_path
 }
 
 resource "postgresql_role" "azure_db_user" {
@@ -268,6 +284,8 @@ resource "postgresql_role" "azure_db_user" {
   name     = "${local.name}_user"
   login    = true
   password = module.db_user_password.value
+
+  search_path = var.search_path
 }
 
 resource "postgresql_role" "azure_db_viewer" {
@@ -277,6 +295,8 @@ resource "postgresql_role" "azure_db_viewer" {
   name     = "${local.name}_viewer"
   login    = true
   password = module.db_viewer_password.value
+
+  search_path = var.search_path
 }
 
 resource "postgresql_database" "azure_db" {

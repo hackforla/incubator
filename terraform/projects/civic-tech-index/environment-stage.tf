@@ -52,3 +52,24 @@ module "backend_stage_service" {
 
    listener_priority = 500
 } 
+
+// The stage database on the shared Azure server only. The RDS database, cti_stage, was made
+// by hand and isn't in Terraform; it is dropped once the Web App has run on Azure for a few
+// days (hackforla/incubator#316). Its tables are in a schema named cti_stage, which the
+// restore keeps, so every role's search_path points there and the app connects as the owner.
+module "stage_database" {
+  source           = "../../modules/database"
+  project_name     = local.project_name
+  application_type = "backend"
+  environment      = "stage"
+
+  aws_enabled   = false
+  azure_enabled = true
+  key_vault_id  = module.azure.key_vault_id
+  search_path   = ["cti_stage"]
+
+  providers = {
+    postgresql       = postgresql
+    postgresql.azure = postgresql.azure
+  }
+}

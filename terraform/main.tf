@@ -53,6 +53,11 @@ module "vrms" {
 
 module "civic-tech-index" {
     source = "./projects/civic-tech-index"
+
+    providers = {
+        postgresql       = postgresql
+        postgresql.azure = postgresql.azure
+    }
 }
 
 module "ballotnav" {

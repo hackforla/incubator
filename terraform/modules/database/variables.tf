@@ -47,6 +47,12 @@ variable "key_vault_id" {
   description = "ID of the project's Key Vault, the `key_vault_id` output of the `azure-project` module. Only used with `azure_enabled`."
 }
 
+variable "search_path" {
+  type        = list(string)
+  default     = null
+  description = "Schemas set as the `search_path` of all three roles, for an application whose tables are not in `public`, for example `[\"cti_stage\"]`. Left unset, the roles keep PostgreSQL's default."
+}
+
 
 
 
