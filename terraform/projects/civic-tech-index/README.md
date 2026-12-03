@@ -19,7 +19,6 @@ No requirements.
 | <a name="module_backend_prod_service"></a> [backend\_prod\_service](#module\_backend\_prod\_service) | ../../modules/container | n/a |
 | <a name="module_backend_stage_service"></a> [backend\_stage\_service](#module\_backend\_stage\_service) | ../../modules/container | n/a |
 | <a name="module_certificate"></a> [certificate](#module\_certificate) | ../../modules/acm-certificate | n/a |
-| <a name="module_ecr_backend"></a> [ecr\_backend](#module\_ecr\_backend) | ../../modules/ecr | n/a |
 | <a name="module_prod_database"></a> [prod\_database](#module\_prod\_database) | ../../modules/database | n/a |
 | <a name="module_stage_database"></a> [stage\_database](#module\_stage\_database) | ../../modules/database | n/a |
 
