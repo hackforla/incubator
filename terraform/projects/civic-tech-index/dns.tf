@@ -61,7 +61,9 @@ module "api_stage_dns" {
 
 moved {
   from = aws_route53_record.api_stage
-  to   = module.api_stage_dns.aws_route53_record.www[0]
+  # No [0]: dns-entry's own moved block carries www on to www[0]. Targeting www[0] here
+  # conflicts with it ("Ambiguous move statements").
+  to = module.api_stage_dns.aws_route53_record.www
 }
 
 // The DNS validation record for the *.civictechindex.org certificate used to be declared
