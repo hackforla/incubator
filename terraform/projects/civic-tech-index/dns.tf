@@ -1,5 +1,5 @@
-// civictechindex.org. The apex is an S3 website bucket; api reaches incubator-prod-lb, and
-// api-stage the Azure Web App (hackforla/incubator#316). Note the apex serves over plain
+// civictechindex.org. The apex is an S3 website bucket; api and api-stage are Azure Web Apps
+// (hackforla/incubator#316, #317). Note the apex serves over plain
 // HTTP only -- S3 website endpoints do not support TLS, which is a property of the hosting
 // choice rather than a missing record. See hackforla/incubator#183.
 //
@@ -46,7 +46,7 @@ module "api_dns" {
   subdomain     = "api"
   azure_enabled = true
   azure_web_app = module.backend_prod_service.azure_web_app
-  target        = "aws"
+  target        = "azure"
 }
 
 moved {
