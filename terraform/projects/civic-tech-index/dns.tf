@@ -45,12 +45,25 @@ resource "aws_route53_record" "api" {
   records = ["incubator-prod-lb-569274394.us-west-2.elb.amazonaws.com"]
 }
 
-resource "aws_route53_record" "api_stage" {
-  zone_id = aws_route53_zone.this.zone_id
-  name    = "api-stage.civictechindex.org"
-  type    = "CNAME"
-  ttl     = 300
-  records = ["incubator-prod-lb-569274394.us-west-2.elb.amazonaws.com"]
+// api-stage moved into dns-entry for the move to Azure (hackforla/incubator#316).
+// azure_enabled writes the asuid TXT record and binds the hostname to the Web App;
+// target = "azure" is the cutover. The moved block makes Terraform delete the old record
+// before creating the new one: the module names it "api-stage" rather than the full name,
+// which forces a replacement.
+module "api_stage_dns" {
+  source        = "../../modules/dns-entry"
+  zone_id       = aws_route53_zone.this.zone_id
+  subdomain     = "api-stage"
+  azure_enabled = true
+  azure_web_app = module.backend_stage_service.azure_web_app
+  target        = "aws"
+}
+
+moved {
+  from = aws_route53_record.api_stage
+  # No [0]: dns-entry's own moved block carries www on to www[0]. Targeting www[0] here
+  # conflicts with it ("Ambiguous move statements").
+  to = module.api_stage_dns.aws_route53_record.www
 }
 
 // The DNS validation record for the *.civictechindex.org certificate used to be declared

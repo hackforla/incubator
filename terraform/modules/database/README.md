@@ -110,13 +110,16 @@ hackforla/incubator#316.
 | <a name="output_owner_password_arn"></a> [owner\_password\_arn](#output\_owner\_password\_arn) | SSM parameter ARN of password for 'owner' user. Null when `aws_enabled` is false. |
 | <a name="output_owner_password_key_vault_secret_id"></a> [owner\_password\_key\_vault\_secret\_id](#output\_owner\_password\_key\_vault\_secret\_id) | Versionless Key Vault secret ID of the password for 'owner' user, for the `container` module's `keyVaultSecretId`. Null when `azure_enabled` is false. |
 | <a name="output_owner_username"></a> [owner\_username](#output\_owner\_username) | login username of 'owner' user |
+| <a name="output_owner_username_key_vault_secret_id"></a> [owner\_username\_key\_vault\_secret\_id](#output\_owner\_username\_key\_vault\_secret\_id) | Versionless Key Vault secret ID of the username of 'owner' user, for the `container` module's `keyVaultSecretId`. Null when `azure_enabled` is false. |
 | <a name="output_port"></a> [port](#output\_port) | running port of the postgresql database, the same on RDS and Azure |
 | <a name="output_user_password"></a> [user\_password](#output\_user\_password) | 'user' user password credential |
 | <a name="output_user_password_arn"></a> [user\_password\_arn](#output\_user\_password\_arn) | SSM parameter ARN of password for 'user' user. Null when `aws_enabled` is false. |
 | <a name="output_user_password_key_vault_secret_id"></a> [user\_password\_key\_vault\_secret\_id](#output\_user\_password\_key\_vault\_secret\_id) | Versionless Key Vault secret ID of the password for 'user' user, for the `container` module's `keyVaultSecretId`. Null when `azure_enabled` is false. |
 | <a name="output_user_username"></a> [user\_username](#output\_user\_username) | login username of 'user' user |
+| <a name="output_user_username_key_vault_secret_id"></a> [user\_username\_key\_vault\_secret\_id](#output\_user\_username\_key\_vault\_secret\_id) | Versionless Key Vault secret ID of the username of 'user' user, for the `container` module's `keyVaultSecretId`. Null when `azure_enabled` is false. |
 | <a name="output_viewer_password"></a> [viewer\_password](#output\_viewer\_password) | 'viewer' user password credential |
 | <a name="output_viewer_password_arn"></a> [viewer\_password\_arn](#output\_viewer\_password\_arn) | SSM parameter ARN of password for 'viewer' user. Null when `aws_enabled` is false. |
 | <a name="output_viewer_password_key_vault_secret_id"></a> [viewer\_password\_key\_vault\_secret\_id](#output\_viewer\_password\_key\_vault\_secret\_id) | Versionless Key Vault secret ID of the password for 'viewer' user, for the `container` module's `keyVaultSecretId`. Null when `azure_enabled` is false. |
 | <a name="output_viewer_username"></a> [viewer\_username](#output\_viewer\_username) | login username of 'viewer' user |
+| <a name="output_viewer_username_key_vault_secret_id"></a> [viewer\_username\_key\_vault\_secret\_id](#output\_viewer\_username\_key\_vault\_secret\_id) | Versionless Key Vault secret ID of the username of 'viewer' user, for the `container` module's `keyVaultSecretId`. Null when `azure_enabled` is false. |
 <!-- END_TF_DOCS -->    

@@ -96,6 +96,21 @@ output "owner_password_arn" {
   description = "SSM parameter ARN of password for 'owner' user. Null when `aws_enabled` is false."
 }
 
+output "owner_username_key_vault_secret_id" {
+  value       = module.db_owner_username.key_vault_secret_id
+  description = "Versionless Key Vault secret ID of the username of 'owner' user, for the `container` module's `keyVaultSecretId`. Null when `azure_enabled` is false."
+}
+
+output "user_username_key_vault_secret_id" {
+  value       = module.db_user_username.key_vault_secret_id
+  description = "Versionless Key Vault secret ID of the username of 'user' user, for the `container` module's `keyVaultSecretId`. Null when `azure_enabled` is false."
+}
+
+output "viewer_username_key_vault_secret_id" {
+  value       = module.db_viewer_username.key_vault_secret_id
+  description = "Versionless Key Vault secret ID of the username of 'viewer' user, for the `container` module's `keyVaultSecretId`. Null when `azure_enabled` is false."
+}
+
 output "owner_password_key_vault_secret_id" {
   value       = module.db_owner_password.key_vault_secret_id
   description = "Versionless Key Vault secret ID of the password for 'owner' user, for the `container` module's `keyVaultSecretId`. Null when `azure_enabled` is false."

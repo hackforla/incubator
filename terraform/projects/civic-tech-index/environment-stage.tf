@@ -37,8 +37,20 @@ module "backend_stage_service" {
       { "name": "POSTGRES_PORT", "value": "5432"},
    ]
    container_environment_secrets = [
-      { "name": "POSTGRES_USER", "valueFrom": module.stage_database_username_secret.arn},
-      { "name": "POSTGRES_PASSWORD", "valueFrom": module.stage_database_password_secret.arn},
+      { "name": "POSTGRES_USER", "valueFrom": module.stage_database_username_secret.arn, "keyVaultSecretId": module.stage_database.owner_username_key_vault_secret_id},
+      { "name": "POSTGRES_PASSWORD", "valueFrom": module.stage_database_password_secret.arn, "keyVaultSecretId": module.stage_database.owner_password_key_vault_secret_id},
+   ]
+
+   // Azure (hackforla/incubator#316). The app logs in as the owner role, which owns the
+   // cti_stage schema restored from RDS; the role's search_path points the app at it.
+   // The ECS half stays declared, scaled to 0 by hand since the data copy, until it is
+   // removed a few days after the cutover.
+   azure_enabled   = true
+   azure_project   = module.azure
+   azure_image_tag = "77845e0"
+   azure_container_environment = [
+      { "name": "POSTGRES_DATABASE", "value": module.stage_database.database },
+      { "name": "POSTGRES_HOST", "value": module.stage_database.azure_host },
    ]
    
    // stage.api.civictechindex.org was the hostname until hackforla/incubator#183. It
