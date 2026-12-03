@@ -3,6 +3,12 @@ module "civic_tech_jobs_fullstack_stage_dns_entry" {
   source    = "../../modules/dns-entry"
   subdomain = "stage"
   zone_id   = aws_route53_zone.this.zone_id
+
+  // Azure (hackforla/incubator#318): writes asuid.stage and binds the hostname to the Web App.
+  // target = "azure" is the cutover.
+  azure_enabled = true
+  azure_web_app = module.civic_tech_jobs_fullstack_stage_service.azure_web_app
+  target        = "aws"
 }
 
 module "civic_tech_jobs_stage_database" {
@@ -66,7 +72,21 @@ module "civic_tech_jobs_fullstack_stage_service" {
     { "name" : "COGNITO_USER_POOL", "value" : "us-west-2_Fn4rkZpuB" },
   ]
   container_environment_secrets = [
-    { "name" : "SQL_PASSWORD", "valueFrom" : module.civic_tech_jobs_stage_database.owner_password_arn },
+    { "name" : "SQL_PASSWORD", "valueFrom" : module.civic_tech_jobs_stage_database.owner_password_arn, "keyVaultSecretId" : module.civic_tech_jobs_stage_database.owner_password_key_vault_secret_id },
+  ]
+
+  // Azure (hackforla/incubator#318). Runs civic-tech-jobs/fullstack:stage, pushed by
+  // deploy-to-azure.yml in hackforla/CivicTechJobs, which this CI identity may restart.
+  // The image runs migrate at startup, so this was applied only after the data was copied.
+  azure_enabled          = true
+  azure_project          = module.azure
+  azure_ci_principal_ids = [module.civic_tech_jobs_cicd.azure_principal_id]
+  azure_container_environment = [
+    { "name" : "SQL_HOST", "value" : module.civic_tech_jobs_stage_database.azure_host },
+    // Django rejects any Host it doesn't list, and the app is checked on its azurewebsites.net
+    // name before the cutover, and health-checked by App Service. The name is written out
+    // because this module's own output can't feed its input.
+    { "name" : "DJANGO_ALLOWED_HOSTS", "value" : "${module.civic_tech_jobs_fullstack_stage_dns_entry.full_dns_name} hfla-civic-tech-jobs-fullstack-stage.azurewebsites.net" },
   ]
 
   hostname = module.civic_tech_jobs_fullstack_stage_dns_entry.full_dns_name
