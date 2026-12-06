@@ -4,11 +4,10 @@ module "dev_dns_entry" {
    subdomain = "peopledepot-dev"
    zone_id = var.vrms_zone_id
 
-   // Azure (hackforla/incubator#319): writes asuid.peopledepot-dev and binds the hostname to
-   // the Web App. target = "azure" is the cutover.
+   // Served by the Azure Web App since hackforla/incubator#319.
    azure_enabled = true
    azure_web_app = module.backend_dev_service.azure_web_app
-   target        = "aws"
+   target        = "azure"
 }
 
 module "dev_database" {
