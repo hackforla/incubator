@@ -13,6 +13,7 @@ No requirements.
 
 | Name | Source | Version |
 |------|--------|---------|
+| <a name="module_azure"></a> [azure](#module\_azure) | ../../modules/azure-project | n/a |
 | <a name="module_backend_dev_service"></a> [backend\_dev\_service](#module\_backend\_dev\_service) | ../../modules/container | n/a |
 | <a name="module_backend_prod_service"></a> [backend\_prod\_service](#module\_backend\_prod\_service) | ../../modules/container | n/a |
 | <a name="module_certificate"></a> [certificate](#module\_certificate) | ../../modules/acm-certificate | n/a |
