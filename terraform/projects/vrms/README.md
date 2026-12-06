@@ -31,7 +31,10 @@ No requirements.
 | <a name="module_gmail_secret_id_secret"></a> [gmail\_secret\_id\_secret](#module\_gmail\_secret\_id\_secret) | ../../modules/secret | n/a |
 | <a name="module_mailhog_password_secret"></a> [mailhog\_password\_secret](#module\_mailhog\_password\_secret) | ../../modules/secret | n/a |
 | <a name="module_mailhog_user_secret"></a> [mailhog\_user\_secret](#module\_mailhog\_user\_secret) | ../../modules/secret | n/a |
+| <a name="module_prod_apex_dns"></a> [prod\_apex\_dns](#module\_prod\_apex\_dns) | ../../modules/dns-entry | n/a |
 | <a name="module_prod_database_url_secret"></a> [prod\_database\_url\_secret](#module\_prod\_database\_url\_secret) | ../../modules/secret | n/a |
+| <a name="module_prod_router"></a> [prod\_router](#module\_prod\_router) | ../../modules/azure-router | n/a |
+| <a name="module_prod_www_dns"></a> [prod\_www\_dns](#module\_prod\_www\_dns) | ../../modules/dns-entry | n/a |
 | <a name="module_shared_user_pool_access"></a> [shared\_user\_pool\_access](#module\_shared\_user\_pool\_access) | ../../modules/shared-user-pool-access | n/a |
 | <a name="module_slack_bot_token_secret"></a> [slack\_bot\_token\_secret](#module\_slack\_bot\_token\_secret) | ../../modules/secret | n/a |
 | <a name="module_slack_client_secret_secret"></a> [slack\_client\_secret\_secret](#module\_slack\_client\_secret\_secret) | ../../modules/secret | n/a |
@@ -42,8 +45,6 @@ No requirements.
 
 | Name | Type |
 |------|------|
-| [aws_route53_record.apex](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
-| [aws_route53_record.www](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
 | [aws_route53_zone.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_zone) | resource |
 
 ## Inputs

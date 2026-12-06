@@ -35,30 +35,8 @@ output "zone_id" {
   description = "the vrms.io hosted zone id, for records owned by other projects"
 }
 
-// The apex is an alias to the load balancer, not a CNAME -- a zone apex cannot hold
-// a CNAME. Z1H1FL5HABSF5 is the canonical hosted zone id of the us-west-2 ALB
-// service, not of incubator-prod-lb itself. Both prod services set
-// hostname = "vrms.io" with additional_host_urls = ["www.vrms.io"], listener rules
-// 402 and 403.
-resource "aws_route53_record" "apex" {
-  zone_id = aws_route53_zone.this.zone_id
-  name    = "vrms.io"
-  type    = "A"
-
-  alias {
-    name                   = "incubator-prod-lb-569274394.us-west-2.elb.amazonaws.com."
-    zone_id                = "Z1H1FL5HABSF5"
-    evaluate_target_health = false
-  }
-}
-
-resource "aws_route53_record" "www" {
-  zone_id = aws_route53_zone.this.zone_id
-  name    = "www.vrms.io"
-  type    = "CNAME"
-  ttl     = 300
-  records = ["incubator-prod-lb-569274394.us-west-2.elb.amazonaws.com"]
-}
+// vrms.io and www.vrms.io were declared here until hackforla/incubator#320 moved them into
+// dns-entry calls in environment-prod.tf, bound to the prod router.
 
 // The DNS validation record for the *.vrms.io certificate used to be declared here. It
 // moved to the acm-certificate module in certificate.tf, which owns the certificate, its
