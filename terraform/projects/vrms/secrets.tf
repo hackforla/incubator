@@ -6,8 +6,9 @@ module "custom_request_header_secret" {
    name = "custom-request-header"
    value = " "
 
-   // Also in the Key Vault (hackforla/incubator#320). Created holding the placeholder; the real
-   // value is copied from SSM by the transfer script.
+   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
+   // The value was copied from SSM by the transfer script.
+   aws_enabled   = false
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -19,8 +20,9 @@ module "gmail_client_id_secret" {
    name = "gmail-client-id"
    value = " "
 
-   // Also in the Key Vault (hackforla/incubator#320). Created holding the placeholder; the real
-   // value is copied from SSM by the transfer script.
+   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
+   // The value was copied from SSM by the transfer script.
+   aws_enabled   = false
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -32,8 +34,9 @@ module "gmail_refresh_token_secret" {
    name = "gmail-refresh-token"
    value = " "
 
-   // Also in the Key Vault (hackforla/incubator#320). Created holding the placeholder; the real
-   // value is copied from SSM by the transfer script.
+   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
+   // The value was copied from SSM by the transfer script.
+   aws_enabled   = false
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -45,8 +48,9 @@ module "gmail_secret_id_secret" {
    name = "gmail-secret-id"
    value = " "
 
-   // Also in the Key Vault (hackforla/incubator#320). Created holding the placeholder; the real
-   // value is copied from SSM by the transfer script.
+   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
+   // The value was copied from SSM by the transfer script.
+   aws_enabled   = false
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -58,8 +62,9 @@ module "mailhog_password_secret" {
    name = "mailhog-password"
    value = " "
 
-   // Also in the Key Vault (hackforla/incubator#320). Created holding the placeholder; the real
-   // value is copied from SSM by the transfer script.
+   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
+   // The value was copied from SSM by the transfer script.
+   aws_enabled   = false
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -71,8 +76,9 @@ module "mailhog_user_secret" {
    name = "mailhog-user"
    value = " "
 
-   // Also in the Key Vault (hackforla/incubator#320). Created holding the placeholder; the real
-   // value is copied from SSM by the transfer script.
+   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
+   // The value was copied from SSM by the transfer script.
+   aws_enabled   = false
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -84,8 +90,9 @@ module "slack_bot_token_secret" {
    name = "slack-bot-token"
    value = " "
 
-   // Also in the Key Vault (hackforla/incubator#320). Created holding the placeholder; the real
-   // value is copied from SSM by the transfer script.
+   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
+   // The value was copied from SSM by the transfer script.
+   aws_enabled   = false
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -97,8 +104,9 @@ module "slack_client_secret_secret" {
    name = "slack-client-secret"
    value = " "
 
-   // Also in the Key Vault (hackforla/incubator#320). Created holding the placeholder; the real
-   // value is copied from SSM by the transfer script.
+   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
+   // The value was copied from SSM by the transfer script.
+   aws_enabled   = false
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -110,8 +118,9 @@ module "slack_oauth_token_secret" {
    name = "slack-oauth-token"
    value = " "
 
-   // Also in the Key Vault (hackforla/incubator#320). Created holding the placeholder; the real
-   // value is copied from SSM by the transfer script.
+   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
+   // The value was copied from SSM by the transfer script.
+   aws_enabled   = false
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -123,8 +132,9 @@ module "slack_signing_secret_secret" {
    name = "slack-signing-secret"
    value = " "
 
-   // Also in the Key Vault (hackforla/incubator#320). Created holding the placeholder; the real
-   // value is copied from SSM by the transfer script.
+   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
+   // The value was copied from SSM by the transfer script.
+   aws_enabled   = false
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
