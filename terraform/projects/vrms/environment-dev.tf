@@ -3,11 +3,11 @@ module "dev_dns_entry" {
    subdomain = "dev"
    zone_id = aws_route53_zone.this.zone_id
 
-   // Azure (hackforla/incubator#320): binds dev.vrms.io to the router, which splits /api/ to
-   // the backend and everything else to the frontend. target = "azure" is the cutover.
+   // Served by the Azure router since hackforla/incubator#320; it splits /api/ to the backend
+   // and everything else to the frontend.
    azure_enabled = true
    azure_web_app = module.dev_router.azure_web_app
-   target        = "aws"
+   target        = "azure"
 }
 
 // The dev router: App Service can't route by path, so dev.vrms.io is bound to this nginx app,
