@@ -3,15 +3,6 @@ locals {
     project_name_people_depot = "people-depot"
 }
 
-// Being removed: dev runs on Azure from people-depot/backend in the Azure registry
-// (hackforla/incubator#319). force_delete has to be in state before the change that removes
-// this module call, or the destroy fails with RepositoryNotEmptyException.
-module "people_depot_ecr_backend" {
-   source = "../../modules/ecr"
-   project_name = local.project_name_people_depot
-   repository_name = "people-depot-backend"
-   force_delete = true
-}
 
 module "people_depot_cicd" {
     source = "../../modules/cicd_integration"
