@@ -130,16 +130,15 @@ module "prod_router" {
   ]
 }
 
-// vrms.io and www.vrms.io, moved here from dns.tf for the move to Azure (hackforla/incubator#320).
-// azure_enabled binds each hostname to the router; target = "azure" is the cutover, at which the
-// apex becomes an A record to the router's inbound IP.
+// vrms.io and www.vrms.io, served by the prod router since hackforla/incubator#320. The apex is an
+// A record to the router's inbound IP (the shared plan's), www a CNAME to the router.
 module "prod_apex_dns" {
   source        = "../../modules/dns-entry"
   zone_id       = aws_route53_zone.this.zone_id
   apex          = true
   azure_enabled = true
   azure_web_app = module.prod_router.azure_web_app
-  target        = "aws"
+  target        = "azure"
 }
 
 module "prod_www_dns" {
@@ -148,7 +147,7 @@ module "prod_www_dns" {
   subdomain     = "www"
   azure_enabled = true
   azure_web_app = module.prod_router.azure_web_app
-  target        = "aws"
+  target        = "azure"
 }
 
 // The apex keeps its name in the module ("vrms.io"), so it moves without replacement. www's name
