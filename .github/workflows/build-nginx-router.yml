@@ -1,0 +1,76 @@
+# Tests and builds the nginx router (utilities/nginx-router, hackforla/incubator#320). Pull
+# requests only test and build; a push to main also pushes the image to the shared Azure
+# registry as utilities/nginx-router:<short sha>.
+#
+# This file is .yml, not .yaml, on purpose: terraform-apply.yaml runs on any change to a
+# *.yaml file, and editing this workflow shouldn't start a Terraform apply.
+name: Build nginx router
+
+on:
+  pull_request:
+    paths:
+      - 'utilities/nginx-router/**'
+      - '.github/workflows/build-nginx-router.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'utilities/nginx-router/**'
+      - '.github/workflows/build-nginx-router.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: hflaincubator.azurecr.io
+  IMAGE: utilities/nginx-router
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: utilities/nginx-router
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build
+        run: docker build -t "$REGISTRY/$IMAGE:${GITHUB_SHA::7}" .
+
+      - name: Test
+        run: |
+          docker run -d --name router -p 8080:80 -e ROUTER_CONF="$(cat test/router.conf)" "$REGISTRY/$IMAGE:${GITHUB_SHA::7}"
+          for i in $(seq 1 20); do
+            if [ "$(curl -s localhost:8080/router-health)" = "ok" ]; then break; fi
+            sleep 1
+          done
+          docker logs router
+          [ "$(curl -s localhost:8080/router-health)" = "ok" ]
+          [ "$(curl -s localhost:8080/some/path)" = "routed" ]
+          docker rm -f router
+          # An empty ROUTER_CONF must stop the container, not start nginx's default page.
+          if docker run --rm "$REGISTRY/$IMAGE:${GITHUB_SHA::7}"; then
+            echo "::error::The router started with an empty ROUTER_CONF"
+            exit 1
+          fi
+
+      # Logs in as incubator-tf-apply, whose only push rights in the registry are on
+      # utilities/ repositories (terraform/platform/azure-main.tf). Its federated
+      # credential trusts main only, so a manual run from any other branch fails here.
+      - name: Log in to Azure
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_APPLY }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Push
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          az acr login --name "${REGISTRY%%.*}"
+          docker push "$REGISTRY/$IMAGE:${GITHUB_SHA::7}"
