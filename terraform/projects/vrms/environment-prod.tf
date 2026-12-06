@@ -17,12 +17,12 @@ module "prod_database_url_secret" {
    name = "prod-database-url"
    value = " "
 
-   // Also in the Key Vault (hackforla/incubator#320). Created holding the placeholder; the real
-   // value is copied from SSM by the transfer script.
+   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
+   // The value was copied from SSM by the transfer script.
+   aws_enabled   = false
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
-
 
 module "backend_prod_service" {
    source = "../../modules/container"
@@ -30,11 +30,8 @@ module "backend_prod_service" {
    environment = "prod"
    application_type = "backend"
    
-   launch_type = "ec2"
-   network_mode = "bridge"
    
    container_port = 4000
-   container_image = "${module.ecr_backend.repository_url}:prod"
    container_environment = [
       { "name": "BACKEND_PORT", "value": "4000"},
       { "name": "GMAIL_EMAIL", "value": "vrms.signup@gmail.com"},
@@ -45,35 +42,31 @@ module "backend_prod_service" {
       { "name": "SLACK_TEAM_ID", "value": "T018WFQP5QD"}
    ]
    container_environment_secrets = [
-      { "name": "CUSTOM_REQUEST_HEADER", "valueFrom": module.custom_request_header_secret.arn, "keyVaultSecretId": module.custom_request_header_secret.key_vault_secret_id},
-      { "name": "DATABASE_URL", "valueFrom": module.prod_database_url_secret.arn, "keyVaultSecretId": module.prod_database_url_secret.key_vault_secret_id},
-      { "name": "GMAIL_CLIENT_ID", "valueFrom": module.gmail_client_id_secret.arn, "keyVaultSecretId": module.gmail_client_id_secret.key_vault_secret_id},
-      { "name": "GMAIL_REFRESH_TOKEN", "valueFrom": module.gmail_refresh_token_secret.arn, "keyVaultSecretId": module.gmail_refresh_token_secret.key_vault_secret_id},
-      { "name": "GMAIL_SECRET_ID", "valueFrom": module.gmail_secret_id_secret.arn, "keyVaultSecretId": module.gmail_secret_id_secret.key_vault_secret_id},
-      { "name": "MAILHOG_PASSWORD", "valueFrom": module.mailhog_password_secret.arn, "keyVaultSecretId": module.mailhog_password_secret.key_vault_secret_id},
-      { "name": "MAILHOG_USER", "valueFrom": module.mailhog_user_secret.arn, "keyVaultSecretId": module.mailhog_user_secret.key_vault_secret_id},
-      { "name": "SLACK_BOT_TOKEN", "valueFrom": module.slack_bot_token_secret.arn, "keyVaultSecretId": module.slack_bot_token_secret.key_vault_secret_id},
-      { "name": "SLACK_CLIENT_SECRET", "valueFrom": module.slack_client_secret_secret.arn, "keyVaultSecretId": module.slack_client_secret_secret.key_vault_secret_id},
-      { "name": "SLACK_OAUTH_TOKEN", "valueFrom": module.slack_oauth_token_secret.arn, "keyVaultSecretId": module.slack_oauth_token_secret.key_vault_secret_id},
-      { "name": "SLACK_SIGNING_SECRET", "valueFrom": module.slack_signing_secret_secret.arn, "keyVaultSecretId": module.slack_signing_secret_secret.key_vault_secret_id}
+      { "name": "CUSTOM_REQUEST_HEADER", "keyVaultSecretId": module.custom_request_header_secret.key_vault_secret_id},
+      { "name": "DATABASE_URL", "keyVaultSecretId": module.prod_database_url_secret.key_vault_secret_id},
+      { "name": "GMAIL_CLIENT_ID", "keyVaultSecretId": module.gmail_client_id_secret.key_vault_secret_id},
+      { "name": "GMAIL_REFRESH_TOKEN", "keyVaultSecretId": module.gmail_refresh_token_secret.key_vault_secret_id},
+      { "name": "GMAIL_SECRET_ID", "keyVaultSecretId": module.gmail_secret_id_secret.key_vault_secret_id},
+      { "name": "MAILHOG_PASSWORD", "keyVaultSecretId": module.mailhog_password_secret.key_vault_secret_id},
+      { "name": "MAILHOG_USER", "keyVaultSecretId": module.mailhog_user_secret.key_vault_secret_id},
+      { "name": "SLACK_BOT_TOKEN", "keyVaultSecretId": module.slack_bot_token_secret.key_vault_secret_id},
+      { "name": "SLACK_CLIENT_SECRET", "keyVaultSecretId": module.slack_client_secret_secret.key_vault_secret_id},
+      { "name": "SLACK_OAUTH_TOKEN", "keyVaultSecretId": module.slack_oauth_token_secret.key_vault_secret_id},
+      { "name": "SLACK_SIGNING_SECRET", "keyVaultSecretId": module.slack_signing_secret_secret.key_vault_secret_id}
    ]
    
    // Azure (hackforla/incubator#320). Runs vrms/backend:prod, copied from ECR with the image
    // prod ran on ECS (aaf6c19); later deploys come from deploy-to-azure-backend.yml in hackforla/VRMS,
    // which this CI identity may restart. Reached through prod_router.
+   aws_enabled            = false
    azure_enabled          = true
    azure_project          = module.azure
    azure_ci_principal_ids = [module.cicd.azure_principal_id]
    azure_sidecar_enabled  = true
 
-   hostname = "vrms.io"
-   additional_host_urls = ["www.vrms.io"]
-   path = "/api/*"
    health_check_path = "/api/healthcheck"
 
-   listener_priority = 402
 } 
-
 
 module "frontend_prod_service" {
    source = "../../modules/container"
@@ -81,11 +74,8 @@ module "frontend_prod_service" {
    environment = "prod"
    application_type = "frontend"
 
-   launch_type = "ec2"
-   network_mode = "bridge"
    
    container_port = 3000
-   container_image = "${module.ecr_frontend.repository_url}:prod"
    container_environment = [
       { "name": "BACKEND_HOST", "value": "https://vrms.io"},
       { "name": "BACKEND_PORT", "value": "4000"},
@@ -94,23 +84,18 @@ module "frontend_prod_service" {
       { "name": "REACT_APP_PROXY", "value": "https://vrms.io"}
    ]
    container_environment_secrets = [
-      { "name": "REACT_APP_CUSTOM_REQUEST_HEADER", "valueFrom": module.custom_request_header_secret.arn, "keyVaultSecretId": module.custom_request_header_secret.key_vault_secret_id}
+      { "name": "REACT_APP_CUSTOM_REQUEST_HEADER", "keyVaultSecretId": module.custom_request_header_secret.key_vault_secret_id}
    ]
    
    // Azure (hackforla/incubator#320). Runs vrms/frontend:prod, copied from ECR with the image
    // prod ran on ECS (aaf6c19); later deploys come from deploy-to-azure-frontend.yml in hackforla/VRMS,
    // which this CI identity may restart. Reached through prod_router.
+   aws_enabled            = false
    azure_enabled          = true
    azure_project          = module.azure
    azure_ci_principal_ids = [module.cicd.azure_principal_id]
    azure_sidecar_enabled  = true
 
-   hostname = "vrms.io"
-   additional_host_urls = ["www.vrms.io"]
-
-   path = "/*"
-
-   listener_priority = 403
 }
 
 // The prod router: vrms.io and www.vrms.io are bound to this nginx app, which forwards /api/ to
