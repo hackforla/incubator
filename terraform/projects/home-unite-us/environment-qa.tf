@@ -99,6 +99,12 @@ module "qa_service" {
    azure_project          = module.azure
    azure_ci_principal_ids = [module.cicd_integration.azure_principal_id]
    azure_sidecar_enabled  = true
+   azure_container_environment = [
+      // boto3 (botocore 1.35 in the image) reads its region only from AWS_DEFAULT_REGION, and the app
+      // creates its Cognito client without one. ECS sets this in every container; App Service doesn't,
+      // and the AWS_REGION the sidecar settings add isn't read by this botocore.
+      { "name": "AWS_DEFAULT_REGION", "value": "us-west-2"},
+   ]
 
    hostname = module.qa_dns_entry.full_dns_name
    path = "/*"
