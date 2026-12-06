@@ -175,16 +175,6 @@ import {
 }
 
 import {
-  to = module.vrms.aws_route53_record.apex
-  id = "Z0420800PGQ9JP6DM9EX_vrms.io_A"
-}
-
-import {
-  to = module.vrms.aws_route53_record.www
-  id = "Z0420800PGQ9JP6DM9EX_www.vrms.io_CNAME"
-}
-
-import {
   to = module.vrms.module.certificate.aws_route53_record.validation["vrms.io"]
   id = "Z0420800PGQ9JP6DM9EX__ae6574e1afa9e171d1634c7d7df55699.vrms.io_CNAME"
 }
