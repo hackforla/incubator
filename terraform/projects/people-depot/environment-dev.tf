@@ -16,6 +16,12 @@ module "dev_database" {
    project_name = local.project_name_people_depot
    application_type = "backend"
    environment = "dev"
+
+   // The same database and roles on the Azure server, with the same passwords
+   // (hackforla/incubator#319). The data is copied by hand before the Web App starts, because
+   // the image runs migrate at startup and would otherwise create empty tables first.
+   azure_enabled = true
+   key_vault_id  = module.azure.key_vault_id
 }
 
 resource "random_password" "cookie_key" {
@@ -29,6 +35,11 @@ module "backend_dev_api_secret" {
    project_name = local.project_name_people_depot
    environment = "dev"
    name = "api-secret"
+
+   // Also in the Key Vault, so the transfer script can copy the SSM value into it before the
+   // Web App starts (hackforla/incubator#319).
+   azure_enabled = true
+   key_vault_id  = module.azure.key_vault_id
 }
 
 module "backend_dev_service" {
