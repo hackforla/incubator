@@ -4,11 +4,10 @@ module "qa_dns_entry" {
    subdomain = "qa1"
    zone_id = aws_route53_zone.this.zone_id
 
-   // Azure (hackforla/incubator#321): writes asuid.qa1 and binds the hostname to the Web App.
-   // target = "azure" is the cutover.
+   // Served by the Azure Web App since hackforla/incubator#321.
    azure_enabled = true
    azure_web_app = module.qa_service.azure_web_app
-   target        = "aws"
+   target        = "azure"
 }
 
 module "database_dev" {
