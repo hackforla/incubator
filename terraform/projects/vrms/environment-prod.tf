@@ -16,6 +16,11 @@ module "prod_database_url_secret" {
    project_name = local.project_name
    name = "prod-database-url"
    value = " "
+
+   // Also in the Key Vault (hackforla/incubator#320). Created holding the placeholder; the real
+   // value is copied from SSM by the transfer script.
+   azure_enabled = true
+   key_vault_id  = module.azure.key_vault_id
 }
 
 
