@@ -3,6 +3,12 @@ module "dev_dns_entry" {
    source = "../../modules/dns-entry"
    subdomain = "peopledepot-dev"
    zone_id = var.vrms_zone_id
+
+   // Azure (hackforla/incubator#319): writes asuid.peopledepot-dev and binds the hostname to
+   // the Web App. target = "azure" is the cutover.
+   azure_enabled = true
+   azure_web_app = module.backend_dev_service.azure_web_app
+   target        = "aws"
 }
 
 module "dev_database" {
@@ -74,8 +80,27 @@ module "backend_dev_service" {
       { "name": "COGNITO_USER_POOL", "value": var.shared_user_pool_id},
    ]
    container_environment_secrets = [
-      { "name": "SQL_PASSWORD", "valueFrom": module.dev_database.owner_password_arn},
-      { "name": "PEOPLE_DEPOT_API_SECRET", "valueFrom": module.backend_dev_api_secret.arn},
+      { "name": "SQL_PASSWORD", "valueFrom": module.dev_database.owner_password_arn, "keyVaultSecretId": module.dev_database.owner_password_key_vault_secret_id},
+      { "name": "PEOPLE_DEPOT_API_SECRET", "valueFrom": module.backend_dev_api_secret.arn, "keyVaultSecretId": module.backend_dev_api_secret.key_vault_secret_id},
+   ]
+
+   // Azure (hackforla/incubator#319). Runs people-depot/backend:dev, pushed by
+   // deploy-to-azure.yml in hackforla/peopledepot, which this CI identity may restart. The image
+   // runs migrate at startup, so this was applied only after the data was copied.
+   //
+   // The credential sidecar is on, as on every app: it assumes this container's task role, which
+   // carries the shared Cognito pool's admin policy (cognito.tf). The app makes no AWS calls
+   // today; it validates tokens against the pool's public keys.
+   azure_enabled          = true
+   azure_project          = module.azure
+   azure_ci_principal_ids = [module.people_depot_cicd.azure_principal_id]
+   azure_sidecar_enabled  = true
+   azure_container_environment = [
+      { "name": "SQL_HOST", "value": module.dev_database.azure_host },
+      // Comma-separated: settings.py splits DJANGO_ALLOWED_HOSTS on ",". The azurewebsites.net
+      // name is for the pre-cutover check and App Service's health check; it is written out
+      // because this module's own output can't feed its input.
+      { "name": "DJANGO_ALLOWED_HOSTS", "value": "${module.dev_dns_entry.full_dns_name},hfla-people-depot-backend-dev.azurewebsites.net" },
    ]
    
    hostname = module.dev_dns_entry.full_dns_name
