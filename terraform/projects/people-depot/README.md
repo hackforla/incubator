@@ -13,6 +13,7 @@ No requirements.
 
 | Name | Source | Version |
 |------|--------|---------|
+| <a name="module_azure"></a> [azure](#module\_azure) | ../../modules/azure-project | n/a |
 | <a name="module_backend_dev_api_secret"></a> [backend\_dev\_api\_secret](#module\_backend\_dev\_api\_secret) | ../../modules/secret | n/a |
 | <a name="module_backend_dev_service"></a> [backend\_dev\_service](#module\_backend\_dev\_service) | ../../modules/container | n/a |
 | <a name="module_dev_database"></a> [dev\_database](#module\_dev\_database) | ../../modules/database | n/a |
