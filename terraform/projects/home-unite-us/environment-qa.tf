@@ -3,6 +3,12 @@ module "qa_dns_entry" {
    source = "../../modules/dns-entry"
    subdomain = "qa1"
    zone_id = aws_route53_zone.this.zone_id
+
+   // Azure (hackforla/incubator#321): writes asuid.qa1 and binds the hostname to the Web App.
+   // target = "azure" is the cutover.
+   azure_enabled = true
+   azure_web_app = module.qa_service.azure_web_app
+   target        = "aws"
 }
 
 module "database_dev" {
@@ -77,9 +83,23 @@ module "qa_service" {
       { "name": "LOG_LEVEL", "value": "INFO"}
    ]
    container_environment_secrets = [
-      { "name": "DATABASE_URL", "valueFrom": module.db_url_qa.arn},
+      { "name": "DATABASE_URL", "valueFrom": module.db_url_qa.arn, "keyVaultSecretId": module.db_url_qa_azure.key_vault_secret_id},
    ]
-   
+
+   // Checks the API, not "/": nginx keeps serving the static bundle when the API process is dead.
+   // Applies to the load balancer's target group too.
+   health_check_path = "/api/health/"
+
+   // Azure (hackforla/incubator#321). Runs home-unite-us/fullstack:qa, copied from ECR with the image
+   // ECS ran; later deploys come from deploy-to-azure.yml in hackforla/HomeUniteUs, which this CI
+   // identity may restart. The app creates and seeds its tables at startup, so this was applied only
+   // after the data was copied. The sidecar gives boto3 this container's task role, which carries
+   // AmazonCognitoPowerUser (below).
+   azure_enabled          = true
+   azure_project          = module.azure
+   azure_ci_principal_ids = [module.cicd_integration.azure_principal_id]
+   azure_sidecar_enabled  = true
+
    hostname = module.qa_dns_entry.full_dns_name
    path = "/*"
 
