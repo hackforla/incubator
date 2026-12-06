@@ -45,6 +45,10 @@
 #                - stage
 #     3. Replace the ENVIRONMENT line under `env:` with the environment itself, e.g.
 #          ENVIRONMENT: stage
+#     4. Replace the `group:` line under `concurrency:` with the environment's queue, e.g.
+#          group: deploy-to-azure-stage
+#        so a push deploy and a manual deploy to the same environment wait for each other, even
+#        when the branch isn't named after the environment.
 #   Keep the manual copy as well; it is still how you deploy any other branch on demand.
 
 name: deploy to azure
@@ -97,9 +101,9 @@ env:
   REGISTRY: hflaincubator.azurecr.io
 
 # Queue deploys to the same environment rather than letting two race each other. `env` is
-# not available here, so a run started from the form keys on the environment picked, and a
-# copy tied to a branch keys on the branch name. Name the branch after its environment and
-# the two share a queue.
+# not available here, so a run started from the form keys on the environment picked. A copy
+# tied to a branch replaces this line with the environment's queue (step 4 at the top), so a
+# push deploy and a manual deploy to the same environment share it.
 concurrency:
   group: deploy-to-azure-${{ github.event.inputs.environment || github.ref_name }}
   cancel-in-progress: false
@@ -156,10 +160,11 @@ jobs:
           # The pushed image's digest, which the Web App reports for the image it is running.
           echo "IMAGE_DIGEST=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE_REPOSITORY:$IMAGE_TAG" | cut -d@ -f2)" >> "$GITHUB_ENV"
 
-      # Skipped when "Push only" is ticked. A copy tied to a branch has no inputs, so
-      # inputs.push_only is empty there and these steps always run.
+      # Skipped when "Push only" is ticked. github.event.inputs rather than inputs, so a copy tied
+      # to a branch (which has no inputs) still passes actionlint; there the value is empty and
+      # these steps always run.
       - name: Restart the Web App
-        if: ${{ !inputs.push_only }}
+        if: github.event.inputs.push_only != 'true'
         run: |
           az webapp restart --resource-group "$RESOURCE_GROUP" --name "$WEB_APP"
 
@@ -168,7 +173,7 @@ jobs:
       # image just built, then for the health check, then checks the new container is still
       # the one running.
       - name: Wait for the new container to start and pass its health check
-        if: ${{ !inputs.push_only }}
+        if: github.event.inputs.push_only != 'true'
         run: |
           deadline=$((SECONDS + HEALTH_TIMEOUT))
           # Prints "<image digest> <status>". Fields Azure leaves empty, such as the digest of a
@@ -212,6 +217,6 @@ jobs:
           echo "The new container is running and $url returned 200"
 
       - name: Report a push-only run
-        if: ${{ inputs.push_only }}
+        if: github.event.inputs.push_only == 'true'
         run: |
           echo "Pushed $IMAGE_REPOSITORY:$IMAGE_TAG and :$COMMIT_TAG ($IMAGE_DIGEST). The Web App was not restarted."
