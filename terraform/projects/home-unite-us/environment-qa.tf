@@ -16,6 +16,12 @@ module "database_dev" {
    project_name = local.project_name
    application_type = "fullstack"
    environment = "qa"
+
+   // Also on the shared Azure server since hackforla/incubator#321, with the same role names and
+   // passwords. The data is copied by hand before qa's Web App first starts, because the app
+   // creates its tables and seeds them at startup.
+   azure_enabled = true
+   key_vault_id  = module.azure.key_vault_id
 }
 
 module "db_url_qa" {
@@ -25,6 +31,23 @@ module "db_url_qa" {
     environment = "qa"
     value = "postgresql+psycopg2://${module.database_dev.owner_username}:${module.database_dev.owner_password}@${module.database_dev.host}:${module.database_dev.port}/${module.database_dev.database}"
     name = "database_url"
+}
+
+// qa's DATABASE_URL on Azure. A separate secret rather than azure_enabled on db_url_qa, because the
+// two stores need different hosts and the secret module writes one value to both. The password is
+// URL-encoded here: it can contain "#", which most URL parsers read as the start of a fragment. The
+// SSM value above is left as it is until the AWS half is removed. See hackforla/incubator#321.
+module "db_url_qa_azure" {
+    source = "../../modules/secret"
+    project_name = local.project_name
+    application_type = "fullstack"
+    environment = "qa"
+    value = "postgresql+psycopg2://${module.database_dev.owner_username}:${urlencode(module.database_dev.owner_password)}@${module.database_dev.azure_host}:${module.database_dev.port}/${module.database_dev.database}"
+    name = "database_url"
+
+    aws_enabled   = false
+    azure_enabled = true
+    key_vault_id  = module.azure.key_vault_id
 }
 
 
