@@ -21,6 +21,7 @@ No requirements.
 | <a name="module_custom_request_header_secret"></a> [custom\_request\_header\_secret](#module\_custom\_request\_header\_secret) | ../../modules/secret | n/a |
 | <a name="module_dev_database_url_secret"></a> [dev\_database\_url\_secret](#module\_dev\_database\_url\_secret) | ../../modules/secret | n/a |
 | <a name="module_dev_dns_entry"></a> [dev\_dns\_entry](#module\_dev\_dns\_entry) | ../../modules/dns-entry | n/a |
+| <a name="module_dev_router"></a> [dev\_router](#module\_dev\_router) | ../../modules/azure-router | n/a |
 | <a name="module_ecr_backend"></a> [ecr\_backend](#module\_ecr\_backend) | ../../modules/ecr | n/a |
 | <a name="module_ecr_frontend"></a> [ecr\_frontend](#module\_ecr\_frontend) | ../../modules/ecr | n/a |
 | <a name="module_frontend_dev_service"></a> [frontend\_dev\_service](#module\_frontend\_dev\_service) | ../../modules/container | n/a |
