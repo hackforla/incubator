@@ -15,7 +15,6 @@ No requirements.
 | Name | Source | Version |
 |------|--------|---------|
 | <a name="module_azure"></a> [azure](#module\_azure) | ../../modules/azure-project | n/a |
-| <a name="module_certificate_stage"></a> [certificate\_stage](#module\_certificate\_stage) | ../../modules/acm-certificate | n/a |
 | <a name="module_civic_tech_jobs_cicd"></a> [civic\_tech\_jobs\_cicd](#module\_civic\_tech\_jobs\_cicd) | ../../modules/cicd_integration | n/a |
 | <a name="module_civic_tech_jobs_fullstack_stage_dns_entry"></a> [civic\_tech\_jobs\_fullstack\_stage\_dns\_entry](#module\_civic\_tech\_jobs\_fullstack\_stage\_dns\_entry) | ../../modules/dns-entry | n/a |
 | <a name="module_civic_tech_jobs_fullstack_stage_service"></a> [civic\_tech\_jobs\_fullstack\_stage\_service](#module\_civic\_tech\_jobs\_fullstack\_stage\_service) | ../../modules/container | n/a |

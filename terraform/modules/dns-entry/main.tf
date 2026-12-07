@@ -40,7 +40,10 @@ data "aws_route53_zone" "this" {
 
 // terraform-docs-ignore
 data "aws_lb" "this" {
-  arn  = "arn:aws:elasticloadbalancing:us-west-2:035866691871:loadbalancer/app/incubator-prod-lb/7451adf77133ef36"
+  // Only looked up for a record that points at the load balancer, so the lookup doesn't
+  // fail every plan once the load balancer is gone (hackforla/incubator#323).
+  count = var.target == "aws" ? 1 : 0
+  arn   = "arn:aws:elasticloadbalancing:us-west-2:035866691871:loadbalancer/app/incubator-prod-lb/7451adf77133ef36"
 }
 
 locals {
@@ -56,7 +59,7 @@ resource "aws_route53_record" "www" {
   name    = var.subdomain
   type    = "CNAME"
   ttl     = 300
-  records = [local.to_azure ? try(var.azure_web_app.default_hostname, null) : data.aws_lb.this.dns_name]
+  records = [local.to_azure ? try(var.azure_web_app.default_hostname, null) : one(data.aws_lb.this[*].dns_name)]
 }
 
 # An apex can't be a CNAME: an alias to the load balancer on AWS, an A record to the Web App's
@@ -73,8 +76,8 @@ resource "aws_route53_record" "apex" {
   dynamic "alias" {
     for_each = local.to_azure ? [] : [1]
     content {
-      name                   = data.aws_lb.this.dns_name
-      zone_id                = data.aws_lb.this.zone_id
+      name                   = one(data.aws_lb.this[*].dns_name)
+      zone_id                = one(data.aws_lb.this[*].zone_id)
       evaluate_target_health = false
     }
   }
