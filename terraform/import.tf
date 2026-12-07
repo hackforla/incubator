@@ -73,14 +73,6 @@ import {
   id = "arn:aws:secretsmanager:us-west-2:035866691871:secret:homeuniteus-cognito-client-EEaiW4"
 }
 
-# Adopts the production image repository. It is declared as a plain resource in
-# projects/home-unite-us/ecr.tf rather than through modules/ecr, because the module
-# would rename it. See hackforla/incubator#166.
-import {
-  to = module.home-unite-us.aws_ecr_repository.homeuniteus_prod
-  id = "homeuniteus"
-}
-
 # Adopts the ballotnav.org hosted zone and its five records. Importing a zone does
 # not import its records, and a record that already exists cannot be created --
 # allow_overwrite defaults to false -- so each record needs its own import.
