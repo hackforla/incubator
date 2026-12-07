@@ -57,7 +57,7 @@ No inputs.
 
 | Name | Description |
 |------|-------------|
-| <a name="output_cicd_role_arn"></a> [cicd\_role\_arn](#output\_cicd\_role\_arn) | IAM role GitHub Actions in hackforla/food-oasis assumes to push images and redeploy services |
+| <a name="output_cicd_azure_client_id"></a> [cicd\_azure\_client\_id](#output\_cicd\_azure\_client\_id) | Client ID of the Azure CI identity deploy-to-azure.yml in hackforla/food-oasis logs in as |
 | <a name="output_ecr_repository_url"></a> [ecr\_repository\_url](#output\_ecr\_repository\_url) | URL of the image repository both environments pull from |
 | <a name="output_location_search_policy_arns"></a> [location\_search\_policy\_arns](#output\_location\_search\_policy\_arns) | IAM policy per environment allowing address search on that environment's place index, for the service's task role |
 | <a name="output_place_index_names"></a> [place\_index\_names](#output\_place\_index\_names) | Amazon Location place index name per environment, for the service's PLACE\_INDEX\_NAME |
