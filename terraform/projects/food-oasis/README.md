@@ -17,7 +17,6 @@ No requirements.
 | <a name="module_certificate_foodoasis_la"></a> [certificate\_foodoasis\_la](#module\_certificate\_foodoasis\_la) | ../../modules/acm-certificate | n/a |
 | <a name="module_certificate_foodoasis_net"></a> [certificate\_foodoasis\_net](#module\_certificate\_foodoasis\_net) | ../../modules/acm-certificate | n/a |
 | <a name="module_food_oasis_cicd"></a> [food\_oasis\_cicd](#module\_food\_oasis\_cicd) | ../../modules/cicd_integration | n/a |
-| <a name="module_food_oasis_ecr_fullstack"></a> [food\_oasis\_ecr\_fullstack](#module\_food\_oasis\_ecr\_fullstack) | ../../modules/ecr | n/a |
 | <a name="module_food_oasis_fullstack_prod_service"></a> [food\_oasis\_fullstack\_prod\_service](#module\_food\_oasis\_fullstack\_prod\_service) | ../../modules/container | n/a |
 | <a name="module_food_oasis_fullstack_stage_service"></a> [food\_oasis\_fullstack\_stage\_service](#module\_food\_oasis\_fullstack\_stage\_service) | ../../modules/container | n/a |
 | <a name="module_food_oasis_prod_apex_la"></a> [food\_oasis\_prod\_apex\_la](#module\_food\_oasis\_prod\_apex\_la) | ../../modules/dns-entry | n/a |
@@ -58,7 +57,6 @@ No inputs.
 | Name | Description |
 |------|-------------|
 | <a name="output_cicd_azure_client_id"></a> [cicd\_azure\_client\_id](#output\_cicd\_azure\_client\_id) | Client ID of the Azure CI identity deploy-to-azure.yml in hackforla/food-oasis logs in as |
-| <a name="output_ecr_repository_url"></a> [ecr\_repository\_url](#output\_ecr\_repository\_url) | URL of the image repository both environments pull from |
 | <a name="output_location_search_policy_arns"></a> [location\_search\_policy\_arns](#output\_location\_search\_policy\_arns) | IAM policy per environment allowing address search on that environment's place index, for the service's task role |
 | <a name="output_place_index_names"></a> [place\_index\_names](#output\_place\_index\_names) | Amazon Location place index name per environment, for the service's PLACE\_INDEX\_NAME |
 | <a name="output_ses_identity_arn"></a> [ses\_identity\_arn](#output\_ses\_identity\_arn) | SES identity for foodoasis.net, for each service's ses-container-permissions identity\_arns |
