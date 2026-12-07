@@ -22,8 +22,6 @@ jobs:
     if: ${{ !cancelled() }}
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      TF_VAR_pgpassword: ${{ secrets.TF_VAR_PGPASSWORD }}
-      TF_VAR_pghost: ${{ secrets.TF_VAR_PGHOST }}
       DOCS_SHA: ${{ needs.terraform-docs.outputs.docs_sha }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
