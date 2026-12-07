@@ -12,7 +12,6 @@ module "civic_tech_jobs_stage_database" {
   source           = "../../modules/database"
 
   providers = {
-    postgresql       = postgresql
     postgresql.azure = postgresql.azure
   }
 
@@ -20,10 +19,8 @@ module "civic_tech_jobs_stage_database" {
   application_type = "fullstack"
   environment      = "stage"
 
-  // Azure only since hackforla/incubator#318. aws_enabled = false dropped the RDS database,
-  // its three roles and their SSM parameters after the cutover. The Azure database was copied
-  // from it, and the roles kept their names and passwords.
-  aws_enabled   = false
+  // Copied from the RDS database in hackforla/incubator#318; the roles kept their names and
+  // passwords.
   azure_enabled = true
   key_vault_id  = module.azure.key_vault_id
 }

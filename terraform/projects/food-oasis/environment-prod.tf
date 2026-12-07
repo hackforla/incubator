@@ -116,7 +116,6 @@ module "food_oasis_prod_database" {
   source           = "../../modules/database"
 
   providers = {
-    postgresql       = postgresql
     postgresql.azure = postgresql.azure
   }
 
@@ -125,10 +124,8 @@ module "food_oasis_prod_database" {
   environment      = "prod"
   extensions       = ["postgis", "earthdistance"]
 
-  // Azure only since hackforla/incubator#322. aws_enabled = false dropped the RDS database,
-  // its three roles and their SSM parameters after the cutover; the Azure database was copied
-  // from it on 2026-12-07 and has the same roles and passwords.
-  aws_enabled   = false
+  // Copied from the RDS database on 2026-12-07 in hackforla/incubator#322; same roles and
+  // passwords.
   azure_enabled = true
   key_vault_id  = module.azure.key_vault_id
 }
@@ -143,7 +140,6 @@ module "food_oasis_prod_jwt_secret" {
   environment      = "prod"
   name             = "jwt-secret"
 
-  aws_enabled   = false
   azure_enabled = true
   key_vault_id  = module.azure.key_vault_id
 }

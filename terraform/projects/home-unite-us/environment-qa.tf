@@ -12,7 +12,6 @@ module "database_dev" {
    source = "../../modules/database"
 
   providers = {
-    postgresql       = postgresql
     postgresql.azure = postgresql.azure
   }
 
@@ -20,10 +19,8 @@ module "database_dev" {
    application_type = "fullstack"
    environment = "qa"
 
-   // Azure only since hackforla/incubator#321. aws_enabled = false dropped the RDS database, its
-   // three roles and their SSM parameters after the cutover. The Azure database was copied from
-   // it, and the roles kept their names and passwords.
-   aws_enabled   = false
+   // Copied from the RDS database in hackforla/incubator#321; the roles kept their names and
+   // passwords.
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -39,7 +36,6 @@ module "db_url_qa_azure" {
     value = "postgresql+psycopg2://${module.database_dev.owner_username}:${urlencode(module.database_dev.owner_password)}@${module.database_dev.azure_host}:${module.database_dev.port}/${module.database_dev.database}"
     name = "database_url"
 
-    aws_enabled   = false
     azure_enabled = true
     key_vault_id  = module.azure.key_vault_id
 }

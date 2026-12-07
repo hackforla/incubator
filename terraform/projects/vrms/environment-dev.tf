@@ -30,9 +30,7 @@ module "dev_database_url_secret" {
    name = "dev-database-url"
    value = " "
 
-   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
-   // The value was copied from SSM by the transfer script.
-   aws_enabled   = false
+   // Moved from SSM by the transfer script in hackforla/incubator#320.
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }

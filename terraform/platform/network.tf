@@ -10,7 +10,7 @@ locals {
   }
 }
 
-# Holds the RDS instance (its subnet group in database.tf). The private pair, the NAT
+# Empty since the RDS instance went in hackforla/incubator#324. The private pair, the NAT
 # gateway and the load balancer that also lived here were removed with the ECS platform
 # in hackforla/incubator#323.
 resource "aws_subnet" "public" {
