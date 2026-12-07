@@ -1,8 +1,3 @@
-output "ecr_repository_url" {
-  value       = module.food_oasis_ecr_fullstack.repository_url
-  description = "URL of the image repository both environments pull from"
-}
-
 output "place_index_names" {
   value       = { for env, index in aws_location_place_index.this : env => index.index_name }
   description = "Amazon Location place index name per environment, for the service's PLACE_INDEX_NAME"
