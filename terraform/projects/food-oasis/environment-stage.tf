@@ -7,7 +7,7 @@
 // certificates on the same app, and three at once failed with a 409 on hackforla/incubator#321.
 locals {
   food_oasis_stage_targets = {
-    devla  = "aws"
+    devla  = "azure"
     devhi  = "aws"
     devmck = "aws"
     devsb  = "aws"
