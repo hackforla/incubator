@@ -109,18 +109,17 @@ resource "aws_iam_role_policy_attachment" "prod_cognito" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonCognitoPowerUser"
 }
 
-// homeunite.us, www.homeunite.us and qa.homeunite.us, moved here from dns.tf for the move to Azure
-// (hackforla/incubator#321). All three are production; qa is the name the image's Cognito redirect
-// and ROOT_URL use, and it keeps pointing at prod (decided 2026-12-06). azure_enabled binds each
-// hostname to the prod Web App; target = "azure" is the cutover, at which the apex becomes an A
-// record to the Web App's inbound IP.
+// homeunite.us, www.homeunite.us and qa.homeunite.us, served by the prod Web App since
+// hackforla/incubator#321. All three are production; qa is the name the image's Cognito redirect
+// and ROOT_URL use, and it keeps pointing at prod (decided 2026-12-06). The apex is an A record to
+// the Web App's inbound IP (the shared plan's), www and qa CNAMEs to the Web App.
 module "prod_apex_dns" {
   source        = "../../modules/dns-entry"
   zone_id       = aws_route53_zone.this.zone_id
   apex          = true
   azure_enabled = true
   azure_web_app = module.prod_service.azure_web_app
-  target        = "aws"
+  target        = "azure"
 }
 
 module "prod_www_dns" {
@@ -129,7 +128,7 @@ module "prod_www_dns" {
   subdomain     = "www"
   azure_enabled = true
   azure_web_app = module.prod_service.azure_web_app
-  target        = "aws"
+  target        = "azure"
 }
 
 module "prod_qa_dns" {
@@ -138,7 +137,7 @@ module "prod_qa_dns" {
   subdomain     = "qa"
   azure_enabled = true
   azure_web_app = module.prod_service.azure_web_app
-  target        = "aws"
+  target        = "azure"
 }
 
 // The apex keeps its name in the module ("homeunite.us"), so it moves without replacement. www's and
