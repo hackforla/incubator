@@ -13,6 +13,7 @@ No requirements.
 
 | Name | Source | Version |
 |------|--------|---------|
+| <a name="module_azure"></a> [azure](#module\_azure) | ../../modules/azure-project | n/a |
 | <a name="module_certificate_foodoasis_la"></a> [certificate\_foodoasis\_la](#module\_certificate\_foodoasis\_la) | ../../modules/acm-certificate | n/a |
 | <a name="module_certificate_foodoasis_net"></a> [certificate\_foodoasis\_net](#module\_certificate\_foodoasis\_net) | ../../modules/acm-certificate | n/a |
 | <a name="module_food_oasis_cicd"></a> [food\_oasis\_cicd](#module\_food\_oasis\_cicd) | ../../modules/cicd_integration | n/a |

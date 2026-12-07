@@ -60,6 +60,11 @@ module "food_oasis_stage_database" {
   application_type = "fullstack"
   environment      = "stage"
   extensions       = ["postgis", "earthdistance"]
+
+  // The same database, roles and extensions on the Azure server, with the same passwords
+  // (hackforla/incubator#322). Empty until the data copy at cutover.
+  azure_enabled = true
+  key_vault_id  = module.azure.key_vault_id
 }
 
 // Signs login tokens. Stored in SSM so the container reads it as a secret; the execution
@@ -70,6 +75,10 @@ module "food_oasis_stage_jwt_secret" {
   application_type = "fullstack"
   environment      = "stage"
   name             = "jwt-secret"
+
+  // The same value in Key Vault, so logins survive the move (hackforla/incubator#322).
+  azure_enabled = true
+  key_vault_id  = module.azure.key_vault_id
 }
 
 // Staging for every region: devla, devhi, devmck and devsb under both domains. Priority 600
