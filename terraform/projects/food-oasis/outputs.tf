@@ -13,9 +13,9 @@ output "location_search_policy_arns" {
   description = "IAM policy per environment allowing address search on that environment's place index, for the service's task role"
 }
 
-output "cicd_role_arn" {
-  value       = module.food_oasis_cicd.role_arn
-  description = "IAM role GitHub Actions in hackforla/food-oasis assumes to push images and redeploy services"
+output "cicd_azure_client_id" {
+  value       = module.food_oasis_cicd.azure_client_id
+  description = "Client ID of the Azure CI identity deploy-to-azure.yml in hackforla/food-oasis logs in as"
 }
 
 output "ses_identity_arn" {

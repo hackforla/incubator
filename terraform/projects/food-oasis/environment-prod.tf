@@ -145,15 +145,17 @@ module "food_oasis_prod_database" {
   environment      = "prod"
   extensions       = ["postgis", "earthdistance"]
 
-  // The same database, roles and extensions on the Azure server, with the same passwords
-  // (hackforla/incubator#322). Empty until the data copy at cutover.
+  // Azure only since hackforla/incubator#322. aws_enabled = false dropped the RDS database,
+  // its three roles and their SSM parameters after the cutover; the Azure database was copied
+  // from it on 2026-12-07 and has the same roles and passwords.
+  aws_enabled   = false
   azure_enabled = true
   key_vault_id  = module.azure.key_vault_id
 }
 
-// Signs login tokens. A new value rather than Heroku production's, which signs everyone out
-// at cutover. Stored in SSM so the container reads it as a secret; the execution role can
-// read /food-oasis/*.
+// Signs login tokens. A new value rather than Heroku production's, which signed everyone out
+// at the Heroku cutover. In Key Vault only since hackforla/incubator#322, which removed the SSM
+// copy after the Azure cutover; the value is unchanged, so logins survived that move.
 module "food_oasis_prod_jwt_secret" {
   source           = "../../modules/secret"
   project_name     = local.project_name_food_oasis
@@ -161,15 +163,17 @@ module "food_oasis_prod_jwt_secret" {
   environment      = "prod"
   name             = "jwt-secret"
 
-  // The same value in Key Vault, so logins survive the move (hackforla/incubator#322).
+  aws_enabled   = false
   azure_enabled = true
   key_vault_id  = module.azure.key_vault_id
 }
 
-// Production for every region under both domains, bare domains included. Configured as
-// staging, apart from the image, place index, CORS, database and hosts.
-//
-// Priority 601 must stay higher than staging's 600, so staging's dev* names match first.
+// Production for every region under both domains, bare domains included, an Azure Web App
+// since hackforla/incubator#322. Configured as staging, apart from the image, place index,
+// CORS and database. The ECS service it replaced, its task definition, target group, listener
+// rule (priority 601), log group and execution role were removed after the cutover. The task
+// role stays: the credential sidecar assumes it, and it carries the SES and Amazon Location
+// policies below.
 //
 // The image does not run migrations at startup; the Food Oasis team runs them, as _owner,
 // which is why the app connects as _owner too.
@@ -179,34 +183,29 @@ module "food_oasis_fullstack_prod_service" {
   environment      = "prod"
   application_type = "fullstack"
 
-  launch_type  = "ec2"
-  network_mode = "bridge"
+  aws_enabled = false
 
-  container_port    = 5001
+  container_port = 5001
+  // As in staging: App Service's health check accepts /health despite the HTTPS redirect.
   health_check_path = "/health"
-  container_image   = "${module.food_oasis_ecr_fullstack.repository_url}:prod"
-
-  // As in staging: with NODE_ENV=production, /health answers the load balancer's plain-HTTP
-  // check with a 302 to HTTPS. Without this, ECS replaces the task every few minutes.
-  health_check_matcher = "200,302"
 
   // Do not set DATABASE_URL, which overrides POSTGRES_*. Do not set AWS_ACCESS_KEY_ID,
   // AWS_SECRET_ACCESS_KEY, AWS_PROFILE or IDENTITY_POOL_ID: the SDK's default credential
-  // chain checks keys and profile before the task role, and IDENTITY_POOL_ID switches
+  // chain checks keys and profile before the sidecar, and IDENTITY_POOL_ID switches
   // address search to Cognito (hackforla/incubator#277).
   //
-  // No CORS_ALLOWED_ORIGINS: Heroku production sets none, because the client is served from
+  // No CORS_ALLOWED_ORIGINS: Heroku production set none, because the client is served from
   // the same origin as the API (hackforla/devops#236).
   container_environment = [
     // Heroku set NODE_ENV=production implicitly; here it must be explicit.
     { "name" : "NODE_ENV", "value" : "production" },
     { "name" : "PORT", "value" : "5001" },
 
-    { "name" : "POSTGRES_HOST", "value" : module.food_oasis_prod_database.host },
+    { "name" : "POSTGRES_HOST", "value" : module.food_oasis_prod_database.azure_host },
     { "name" : "POSTGRES_PORT", "value" : module.food_oasis_prod_database.port },
     { "name" : "POSTGRES_DATABASE", "value" : module.food_oasis_prod_database.database },
     { "name" : "POSTGRES_USERNAME", "value" : module.food_oasis_prod_database.owner_username },
-    // incubator-prod-database sets rds.force_ssl = 1. The app uses SSL unless this is "false".
+    // The Azure server requires TLS. The app uses SSL unless this is "false".
     { "name" : "POSTGRES_SSL", "value" : "true" },
 
     { "name" : "AWS_REGION", "value" : "us-west-2" },
@@ -218,37 +217,18 @@ module "food_oasis_fullstack_prod_service" {
     { "name" : "CONTACT_US_HAWAII", "value" : "info@alohaharvest.org" },
   ]
   container_environment_secrets = [
-    {
-      "name" : "POSTGRES_PASSWORD",
-      "valueFrom" : module.food_oasis_prod_database.owner_password_arn,
-      "keyVaultSecretId" : module.food_oasis_prod_database.owner_password_key_vault_secret_id
-    },
-    {
-      "name" : "JWT_SECRET",
-      "valueFrom" : module.food_oasis_prod_jwt_secret.arn,
-      "keyVaultSecretId" : module.food_oasis_prod_jwt_secret.key_vault_secret_id
-    },
+    { "name" : "POSTGRES_PASSWORD", "keyVaultSecretId" : module.food_oasis_prod_database.owner_password_key_vault_secret_id },
+    { "name" : "JWT_SECRET", "keyVaultSecretId" : module.food_oasis_prod_jwt_secret.key_vault_secret_id },
   ]
 
-  // With the path condition that is five values, the most one listener rule takes.
-  hostname             = "*.foodoasis.net"
-  additional_host_urls = ["foodoasis.net", "*.foodoasis.la", "foodoasis.la"]
-  path                 = "/*"
-
-  listener_priority = 601
-
-  // Azure (hackforla/incubator#322), as in staging. Runs food-oasis/fullstack:prod, copied from
-  // ECR with the image ECS runs (49907d3, same digest); later deploys come from
-  // deploy-to-azure.yml in hackforla/food-oasis once DEPLOY_PROD is "true". azure_apex gives the
-  // Web App prevent_destroy: both bare domains' A records point at the plan's inbound IP.
+  // Runs food-oasis/fullstack:prod, deployed by deploy-to-azure.yml in hackforla/food-oasis on
+  // every push to main. azure_apex gives the Web App prevent_destroy: both bare domains' A
+  // records point at the plan's inbound IP.
   azure_enabled          = true
   azure_project          = module.azure
   azure_ci_principal_ids = [module.food_oasis_cicd.azure_principal_id]
   azure_sidecar_enabled  = true
   azure_apex             = true
-  azure_container_environment = [
-    { "name" : "POSTGRES_HOST", "value" : module.food_oasis_prod_database.azure_host },
-  ]
 }
 
 // Email through SES as donotreply@foodoasis.net.
