@@ -1,38 +1,3 @@
-resource "aws_security_group" "alb" {
-  name        = "incubator-prod-alb"
-  description = "load balancer SG for ingress to incubator-prod containers"
-  vpc_id      = aws_vpc.this.id
-
-  tags = {
-    Name = "incubator-prod-alb"
-  }
-}
-
-resource "aws_vpc_security_group_ingress_rule" "alb_http" {
-  security_group_id = aws_security_group.alb.id
-  description       = "HTTP from world"
-  cidr_ipv4         = "0.0.0.0/0"
-  from_port         = 80
-  to_port           = 80
-  ip_protocol       = "tcp"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "alb_https" {
-  security_group_id = aws_security_group.alb.id
-  description       = "HTTPS from world"
-  cidr_ipv4         = "0.0.0.0/0"
-  from_port         = 443
-  to_port           = 443
-  ip_protocol       = "tcp"
-}
-
-resource "aws_vpc_security_group_egress_rule" "alb_all" {
-  security_group_id = aws_security_group.alb.id
-  description       = "allow outbound traffic to the world"
-  cidr_ipv4         = "0.0.0.0/0"
-  ip_protocol       = "-1"
-}
-
 # The shared RDS instance's group. `database.tf` still names it by literal id.
 resource "aws_security_group" "database" {
   name        = "incubator-prod-database"
@@ -55,13 +20,14 @@ resource "aws_vpc_security_group_ingress_rule" "database_postgres" {
   ip_protocol       = "tcp"
 }
 
-# Where the ECS container instances actually run. Rules must stay inline: this resource type
-# revokes anything not declared, so splitting them out would strip what the instances need.
+# The VPC's default group, where the ECS container instances ran until hackforla/incubator#323.
+# Nothing uses it now. A default group can't be deleted, so it stays managed; its rules are
+# inline because this resource type revokes anything not declared.
 resource "aws_default_security_group" "this" {
   vpc_id = aws_vpc.this.id
 
-  # All traffic from anywhere, far from the AWS default of self-referencing ingress. The
-  # instances are in private subnets so it is not reachable, but it deserves a separate fix.
+  # All traffic from anywhere, far from the AWS default of self-referencing ingress. Nothing
+  # is attached to the group, so nothing is exposed, but it deserves a separate fix.
   ingress {
     protocol    = "-1"
     from_port   = 0
