@@ -3,9 +3,10 @@
  *
  * The shared platform every incubator workload runs on, on both clouds.
  *
- * **AWS:** the VPC and its networking, the ECS cluster and the EC2 capacity behind it, the
- * load balancer, the security groups no project owns, and the IAM the container instances
- * and tasks assume.
+ * **AWS:** the VPC and the public subnets, internet gateway and security group the shared RDS
+ * instance needs. The ECS cluster, its EC2 capacity, the load balancer, the NAT gateway and
+ * their IAM were removed in hackforla/incubator#323, once every project ran on Azure; the rest
+ * goes with the database (hackforla/incubator#324).
  *
  * **Azure** (files starting with `azure-`): the resource group `platform`, the App Service
  * plan every project's Web Apps run on, the container registry, and the Entra app
@@ -19,13 +20,8 @@
  * Everything on the AWS side was adopted, not created; the `import` blocks are in
  * `terraform/import.tf`. See hackforla/incubator#184.
  *
- * Three things are deliberately left unmanaged, because Terraform cannot usefully own them:
- * the container instances and their EBS volumes (the autoscaling group creates them), the
- * EventBridge rule `ecs-managed-capacity-provider-rule` (ECS owns it), and two of the three
- * elastic IPs (the ELB service owns them).
- *
- * The outputs are not consumed yet. `modules/container` and `database.tf` still hardcode the
- * cluster name, VPC id, subnet ids, listener arn and role arn; rewiring them is follow-up.
+ * `database.tf` reads `public_subnet_ids` for the RDS subnet group; the other outputs are
+ * not consumed.
  */
 
 resource "aws_vpc" "this" {
