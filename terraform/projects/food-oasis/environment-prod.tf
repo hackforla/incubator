@@ -15,7 +15,7 @@ locals {
     la         = "azure"
     losangeles = "azure"
     hi         = "azure"
-    hawaii     = "aws"
+    hawaii     = "azure"
     mck        = "aws"
     mckinney   = "aws"
     sb         = "aws"
