@@ -8,7 +8,7 @@
 // on the same app, and three at once failed with a 409 on hackforla/incubator#321. The bare
 // domains are the first pair.
 locals {
-  food_oasis_prod_apex_target = "aws"
+  food_oasis_prod_apex_target = "azure"
 
   food_oasis_prod_targets = {
     www        = "aws"
