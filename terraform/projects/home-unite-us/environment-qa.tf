@@ -22,26 +22,17 @@ module "database_dev" {
    application_type = "fullstack"
    environment = "qa"
 
-   // Also on the shared Azure server since hackforla/incubator#321, with the same role names and
-   // passwords. The data is copied by hand before qa's Web App first starts, because the app
-   // creates its tables and seeds them at startup.
+   // Azure only since hackforla/incubator#321. aws_enabled = false dropped the RDS database, its
+   // three roles and their SSM parameters after the cutover. The Azure database was copied from
+   // it, and the roles kept their names and passwords.
+   aws_enabled   = false
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
 
-module "db_url_qa" {
-    source = "../../modules/secret"
-    project_name = local.project_name
-    application_type = "fullstack"
-    environment = "qa"
-    value = "postgresql+psycopg2://${module.database_dev.owner_username}:${module.database_dev.owner_password}@${module.database_dev.host}:${module.database_dev.port}/${module.database_dev.database}"
-    name = "database_url"
-}
-
-// qa's DATABASE_URL on Azure. A separate secret rather than azure_enabled on db_url_qa, because the
-// two stores need different hosts and the secret module writes one value to both. The password is
-// URL-encoded here: it can contain "#", which most URL parsers read as the start of a fragment. The
-// SSM value above is left as it is until the AWS half is removed. See hackforla/incubator#321.
+// qa's DATABASE_URL, in Key Vault only. The SSM parameter it replaced (db_url_qa, pointing at RDS)
+// was removed after the cutover. The password is URL-encoded: it can contain "#", which most URL
+// parsers read as the start of a fragment. See hackforla/incubator#321.
 module "db_url_qa_azure" {
     source = "../../modules/secret"
     project_name = local.project_name
@@ -62,11 +53,12 @@ module "qa_service" {
    environment = "qa"
    application_type = "fullstack"
 
-   launch_type = "ec2"
-   network_mode = "bridge"
-   
+   // Azure only since hackforla/incubator#321: the ECS service, task definition, target group,
+   // listener rule, log group and execution role were removed after the cutover. The task role
+   // stays, because the credential sidecar assumes it.
+   aws_enabled = false
+
    container_port = 80
-   container_image = "${module.ecr_fullstack.repository_url}:qa"
    container_environment = [
       { "name": "APP_ENVIRONMENT", "value": "dev"},
       { "name": "COGNITO_CLIENT_ID", "value": aws_cognito_user_pool_client.homeuniteus.id},
@@ -82,11 +74,10 @@ module "qa_service" {
       { "name": "LOG_LEVEL", "value": "INFO"}
    ]
    container_environment_secrets = [
-      { "name": "DATABASE_URL", "valueFrom": module.db_url_qa.arn, "keyVaultSecretId": module.db_url_qa_azure.key_vault_secret_id},
+      { "name": "DATABASE_URL", "keyVaultSecretId": module.db_url_qa_azure.key_vault_secret_id},
    ]
 
    // Checks the API, not "/": nginx keeps serving the static bundle when the API process is dead.
-   // Applies to the load balancer's target group too.
    health_check_path = "/api/health/"
 
    // Azure (hackforla/incubator#321). Runs home-unite-us/fullstack:qa, copied from ECR with the image
@@ -104,12 +95,7 @@ module "qa_service" {
       // and the AWS_REGION the sidecar settings add isn't read by this botocore.
       { "name": "AWS_DEFAULT_REGION", "value": "us-west-2"},
    ]
-
-   hostname = module.qa_dns_entry.full_dns_name
-   path = "/*"
-
-   listener_priority = 300
-} 
+}
 
 
 resource "aws_iam_role_policy_attachment" "test-attach" {

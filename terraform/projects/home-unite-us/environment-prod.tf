@@ -1,10 +1,5 @@
-// Production for home-unite-us.
-//
-// This stands the production stack up ALONGSIDE the existing unmanaged `homeuniteus`
-// service rather than replacing it. Its listener rule sits at priority 17 and the live
-// one at 16; the load balancer evaluates the lower number first, so nothing here takes
-// traffic until rule 16 is removed. That cutover, and deleting the old stack, is a
-// separate change. See hackforla/incubator#166.
+// Production for home-unite-us, an Azure Web App since hackforla/incubator#321. The ECS
+// service it replaced was created by hackforla/incubator#166 and removed after the cutover.
 
 module "prod_service" {
   source           = "../../modules/container"
@@ -12,21 +7,12 @@ module "prod_service" {
   environment      = "prod"
   application_type = "fullstack"
 
-  launch_type  = "ec2"
-  network_mode = "bridge"
+  // Azure only since hackforla/incubator#321: the ECS service, task definition, target group,
+  // listener rule, log group and execution role were removed after the cutover. The task role
+  // stays, because the credential sidecar assumes it.
+  aws_enabled = false
 
   container_port = 80
-
-  // Sized to match what the unmanaged service runs today.
-  container_cpu                = 256
-  container_memory             = 512
-  container_memory_reservation = 512
-
-  // The tag production is already serving. It is date-and-SHA stamped rather than a
-  // moving tag like `:qa`, so it cannot drift the way the mutable tags elsewhere in
-  // this account have. Building a fresh production image is being handled separately
-  // with the HomeUniteUs team.
-  container_image = "${aws_ecr_repository.homeuniteus_prod.repository_url}:2dc864ae50.20250220-172003"
 
   // Every value the application needs is set here explicitly. The image carries a
   // baked-in .env file with the same keys; environment variables take precedence over
@@ -68,23 +54,11 @@ module "prod_service" {
     { "name" : "ROOT_URL", "value" : "https://qa.homeunite.us" }
   ]
 
-  // All three hostnames are served by this one rule. www is the public name; qa is what
-  // the image's baked URLs point at, so the auth flow needs it until a rebuilt image
-  // moves them to www. The apex was added in hackforla/incubator#183: it had pointed at
-  // a dead Terragrunt-era address for years, and repointing it at the load balancer
-  // without listing it here would have left it hitting the listener's default redirect
-  // to www.hackforla.org rather than reaching this service.
-  hostname             = "qa.homeunite.us"
-  additional_host_urls = ["www.homeunite.us", "homeunite.us"]
-  path                 = "/*"
-
   // Checks the API rather than "/". The container runs nginx in the foreground and the
   // API as a background process, so nginx keeps serving the static bundle -- and the
   // target keeps reporting healthy -- even when the API is dead. That happened on the
   // first deploy of this service and a "/" check reported it healthy throughout.
   health_check_path = "/api/health/"
-
-  listener_priority = 17
 
   // Azure (hackforla/incubator#321). Runs home-unite-us/fullstack:prod, copied from ECR with the
   // image ECS runs (2dc864ae50.20250220-172003, same digest); later deploys come from
