@@ -88,6 +88,11 @@ module "food_oasis_prod_database" {
   application_type = "fullstack"
   environment      = "prod"
   extensions       = ["postgis", "earthdistance"]
+
+  // The same database, roles and extensions on the Azure server, with the same passwords
+  // (hackforla/incubator#322). Empty until the data copy at cutover.
+  azure_enabled = true
+  key_vault_id  = module.azure.key_vault_id
 }
 
 // Signs login tokens. A new value rather than Heroku production's, which signs everyone out
@@ -99,6 +104,10 @@ module "food_oasis_prod_jwt_secret" {
   application_type = "fullstack"
   environment      = "prod"
   name             = "jwt-secret"
+
+  // The same value in Key Vault, so logins survive the move (hackforla/incubator#322).
+  azure_enabled = true
+  key_vault_id  = module.azure.key_vault_id
 }
 
 // Production for every region under both domains, bare domains included. Configured as
