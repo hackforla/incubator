@@ -1,25 +1,39 @@
-// The staging hostnames, under both domains, pointed at the load balancer, which sends them
-// to the staging service below by its dev* host rule. hackforla/devops#237.
+// The staging hostnames, under both domains (hackforla/devops#237). Both zones are live in
+// this account since foodoasis.net's nameservers moved here (hackforla/incubator#294).
 //
-// Until foodoasis.net's nameservers switch (hackforla/incubator#294), the Food Oasis
-// account's zone is the live one, so the .net records here take effect only once they are
-// copied into it by hand (hackforla/incubator#284).
+// Each name is bound to the stage Web App (hackforla/incubator#322) and points where its
+// entry below says: "aws" (the load balancer) or "azure" (the Web App). The cutover flips one
+// name at a time, under both domains, because each name moved to Azure issues two managed
+// certificates on the same app, and three at once failed with a 409 on hackforla/incubator#321.
 locals {
-  food_oasis_stage_subdomains = toset(["devla", "devhi", "devmck", "devsb"])
+  food_oasis_stage_targets = {
+    devla  = "aws"
+    devhi  = "aws"
+    devmck = "aws"
+    devsb  = "aws"
+  }
 }
 
 module "food_oasis_stage_dns_net" {
-  for_each  = local.food_oasis_stage_subdomains
+  for_each  = local.food_oasis_stage_targets
   source    = "../../modules/dns-entry"
   subdomain = each.key
   zone_id   = aws_route53_zone.this.zone_id
+
+  azure_enabled = true
+  azure_web_app = module.food_oasis_fullstack_stage_service.azure_web_app
+  target        = each.value
 }
 
 module "food_oasis_stage_dns_la" {
-  for_each  = local.food_oasis_stage_subdomains
+  for_each  = local.food_oasis_stage_targets
   source    = "../../modules/dns-entry"
   subdomain = each.key
   zone_id   = aws_route53_zone.foodoasis_la.zone_id
+
+  azure_enabled = true
+  azure_web_app = module.food_oasis_fullstack_stage_service.azure_web_app
+  target        = each.value
 }
 
 // The .net names were Heroku CNAMEs in dns.tf. Moving them updates each record in place.
@@ -134,8 +148,16 @@ module "food_oasis_fullstack_stage_service" {
     { "name" : "CORS_ALLOWED_ORIGINS", "value" : "http://localhost:3000,https://foodoasis.la,https://foodoasis.net,https://la.foodoasis.net,https://sb.foodoasis.net,https://mck.foodoasis.net,https://devla.foodoasis.net" },
   ]
   container_environment_secrets = [
-    { "name" : "POSTGRES_PASSWORD", "valueFrom" : module.food_oasis_stage_database.owner_password_arn },
-    { "name" : "JWT_SECRET", "valueFrom" : module.food_oasis_stage_jwt_secret.arn },
+    {
+      "name" : "POSTGRES_PASSWORD",
+      "valueFrom" : module.food_oasis_stage_database.owner_password_arn,
+      "keyVaultSecretId" : module.food_oasis_stage_database.owner_password_key_vault_secret_id
+    },
+    {
+      "name" : "JWT_SECRET",
+      "valueFrom" : module.food_oasis_stage_jwt_secret.arn,
+      "keyVaultSecretId" : module.food_oasis_stage_jwt_secret.key_vault_secret_id
+    },
   ]
 
   hostname             = "dev*.foodoasis.net"
@@ -143,6 +165,20 @@ module "food_oasis_fullstack_stage_service" {
   path                 = "/*"
 
   listener_priority = 600
+
+  // Azure (hackforla/incubator#322). Runs food-oasis/fullstack:stage, copied from ECR with the
+  // image ECS runs (2c90f67, same digest); later deploys come from deploy-to-azure.yml in
+  // hackforla/food-oasis once DEPLOY_STAGE is "true". The sidecar gives the AWS SDK this
+  // container's task role, which carries the SES and Amazon Location policies below. The
+  // database password and the role names are the same on both servers, so only the host
+  // differs. The image doesn't migrate at startup, so the app can start before the data copy.
+  azure_enabled          = true
+  azure_project          = module.azure
+  azure_ci_principal_ids = [module.food_oasis_cicd.azure_principal_id]
+  azure_sidecar_enabled  = true
+  azure_container_environment = [
+    { "name" : "POSTGRES_HOST", "value" : module.food_oasis_stage_database.azure_host },
+  ]
 }
 
 // Email through SES as donotreply@foodoasis.net.
