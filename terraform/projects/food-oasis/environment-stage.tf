@@ -10,7 +10,7 @@ locals {
     devla  = "azure"
     devhi  = "azure"
     devmck = "azure"
-    devsb  = "aws"
+    devsb  = "azure"
   }
 }
 
