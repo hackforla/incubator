@@ -12,7 +12,7 @@ locals {
 
   food_oasis_prod_targets = {
     www        = "azure"
-    la         = "aws"
+    la         = "azure"
     losangeles = "aws"
     hi         = "aws"
     hawaii     = "aws"
