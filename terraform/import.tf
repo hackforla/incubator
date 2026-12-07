@@ -193,15 +193,6 @@ import {
   id = "Z03829196Z0VAL9Q8CZ__5bb55cc568d53bab04232d9f9e534189.homeunite.us_CNAME"
 }
 
-# The homeunite.us managed certificate was issued by the cutover apply (hackforla/incubator#376), which
-# then failed writing its tags with a 409 ConflictingConcurrentWriteNotAllowed: the three certificates
-# on the prod Web App were written in parallel. This adopts the issued certificate. An import block is
-# skipped if the address is already in state. See hackforla/incubator#321.
-import {
-  to = module.home-unite-us.module.prod_apex_dns.azurerm_app_service_managed_certificate.this[0]
-  id = "/subscriptions/12253474-af37-486c-bf98-182c9b3bdeb2/resourceGroups/platform/providers/Microsoft.Web/certificates/homeunite.us"
-}
-
 # Adopts the civictechindex.org hosted zone and four of its records. This project uses
 # no dns-entry module, so nothing in the zone was previously managed.
 # stage.api.civictechindex.org and test.civictechindex.org are deliberately not

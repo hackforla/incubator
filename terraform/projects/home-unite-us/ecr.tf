@@ -2,6 +2,10 @@ module "ecr_fullstack" {
    source = "../../modules/ecr"
    project_name = local.project_name
    repository_name = "home-unite-us-fullstack"
+
+   // Allows the repository to be destroyed with its images, in the follow-up change that removes it.
+   // Home Unite Us's images are in the Azure registry since hackforla/incubator#321.
+   force_delete = true
 }
 
 // The production image repository, adopted as a plain resource rather than through
@@ -12,6 +16,10 @@ module "ecr_fullstack" {
 resource "aws_ecr_repository" "homeuniteus_prod" {
   name                 = "homeuniteus"
   image_tag_mutability = "MUTABLE"
+
+  // Allows the repository to be destroyed with its images, in the follow-up change that removes it.
+  // Prod's image is in the Azure registry since hackforla/incubator#321, under the same tag.
+  force_delete = true
   tags = {
     project = local.project_name
   }
