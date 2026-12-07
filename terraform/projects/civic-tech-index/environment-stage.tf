@@ -7,8 +7,6 @@ module "backend_stage_service" {
   environment      = "stage"
   application_type = "backend"
 
-  aws_enabled   = false
-  azure_enabled = true
   azure_project = module.azure
   # 77845e0 is the commit the image was built from, copied from ECR with its digest. Tags in
   # the registry are mutable, so pushing a different image under this tag changes what the

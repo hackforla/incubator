@@ -1,39 +1,30 @@
 // The staging hostnames, under both domains (hackforla/devops#237). Both zones are live in
 // this account since foodoasis.net's nameservers moved here (hackforla/incubator#294).
 //
-// Each name is bound to the stage Web App (hackforla/incubator#322) and points where its
-// entry below says: "aws" (the load balancer) or "azure" (the Web App). The cutover flips one
-// name at a time, under both domains, because each name moved to Azure issues two managed
-// certificates on the same app, and three at once failed with a 409 on hackforla/incubator#321.
+// Each name points at the stage Web App, with its own managed certificate. They moved from the
+// AWS load balancer one name at a time, under both domains (hackforla/incubator#322): each move
+// issues two managed certificates on the same app, and three at once failed with a 409 on
+// hackforla/incubator#321. Add new names two at a time.
 locals {
-  food_oasis_stage_targets = {
-    devla  = "azure"
-    devhi  = "azure"
-    devmck = "azure"
-    devsb  = "azure"
-  }
+  food_oasis_stage_subdomains = toset(["devla", "devhi", "devmck", "devsb"])
 }
 
 module "food_oasis_stage_dns_net" {
-  for_each  = local.food_oasis_stage_targets
+  for_each  = local.food_oasis_stage_subdomains
   source    = "../../modules/dns-entry"
   subdomain = each.key
   zone_id   = aws_route53_zone.this.zone_id
 
-  azure_enabled = true
   azure_web_app = module.food_oasis_fullstack_stage_service.azure_web_app
-  target        = each.value
 }
 
 module "food_oasis_stage_dns_la" {
-  for_each  = local.food_oasis_stage_targets
+  for_each  = local.food_oasis_stage_subdomains
   source    = "../../modules/dns-entry"
   subdomain = each.key
   zone_id   = aws_route53_zone.foodoasis_la.zone_id
 
-  azure_enabled = true
   azure_web_app = module.food_oasis_fullstack_stage_service.azure_web_app
-  target        = each.value
 }
 
 // The .net names were Heroku CNAMEs in dns.tf. Moving them updates each record in place.
@@ -111,7 +102,6 @@ module "food_oasis_fullstack_stage_service" {
   environment      = "stage"
   application_type = "fullstack"
 
-  aws_enabled = false
 
   container_port = 5001
   // App Service's health check accepts /health despite the app's HTTPS redirect, so the
@@ -151,7 +141,6 @@ module "food_oasis_fullstack_stage_service" {
 
   // Runs food-oasis/fullstack:stage, deployed by deploy-to-azure.yml in hackforla/food-oasis on
   // every push to develop.
-  azure_enabled          = true
   azure_project          = module.azure
   azure_ci_principal_ids = [module.food_oasis_cicd.azure_principal_id]
   azure_sidecar_enabled  = true

@@ -1,18 +1,17 @@
-# The AWS resources gained `count = var.aws_enabled ? 1 : 0` with the Azure half
-# (hackforla/incubator#313). These keep every existing caller's role, policy and
-# attachment in place rather than destroying and recreating them.
+# The Azure resources lost their `count` when the AWS half was removed
+# (hackforla/incubator#323), which left the module Azure-only.
 
 moved {
-  from = aws_iam_role.builder
-  to   = aws_iam_role.builder[0]
+  from = azurerm_user_assigned_identity.ci[0]
+  to   = azurerm_user_assigned_identity.ci
 }
 
 moved {
-  from = aws_iam_policy.builder
-  to   = aws_iam_policy.builder[0]
+  from = azapi_resource.ci_federated_credential[0]
+  to   = azapi_resource.ci_federated_credential
 }
 
 moved {
-  from = aws_iam_role_policy_attachment.this
-  to   = aws_iam_role_policy_attachment.this[0]
+  from = azurerm_role_assignment.registry_push[0]
+  to   = azurerm_role_assignment.registry_push
 }

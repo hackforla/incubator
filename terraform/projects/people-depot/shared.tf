@@ -11,8 +11,6 @@ module "people_depot_cicd" {
 
     // Azure CI identity for deploy-to-azure.yml (hackforla/incubator#319). The AWS role,
     // incubator-cicd-people-depot, was removed after the cutover.
-    aws_enabled               = false
-    azure_enabled             = true
     repository_id             = "429264142" // gh api repos/hackforla/peopledepot --jq .id
     azure_resource_group_name = module.azure.resource_group_name
     azure_location            = module.azure.location

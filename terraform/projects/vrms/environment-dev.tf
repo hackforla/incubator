@@ -5,9 +5,7 @@ module "dev_dns_entry" {
 
    // Served by the Azure router since hackforla/incubator#320; it splits /api/ to the backend
    // and everything else to the frontend.
-   azure_enabled = true
    azure_web_app = module.dev_router.azure_web_app
-   target        = "azure"
 }
 
 // The dev router: App Service can't route by path, so dev.vrms.io is bound to this nginx app,
@@ -72,8 +70,6 @@ module "backend_dev_service" {
    
    // Azure (hackforla/incubator#320). Runs vrms/backend:dev, pushed by deploy-to-azure-backend.yml
    // in hackforla/VRMS, which this CI identity may restart. Reached through dev_router.
-   aws_enabled            = false
-   azure_enabled          = true
    azure_project          = module.azure
    azure_ci_principal_ids = [module.cicd.azure_principal_id]
    azure_sidecar_enabled  = true
@@ -102,8 +98,6 @@ module "frontend_dev_service" {
    
    // Azure (hackforla/incubator#320). Runs vrms/frontend:dev, pushed by
    // deploy-to-azure-frontend.yml in hackforla/VRMS. Reached through dev_router.
-   aws_enabled            = false
-   azure_enabled          = true
    azure_project          = module.azure
    azure_ci_principal_ids = [module.cicd.azure_principal_id]
    azure_sidecar_enabled  = true

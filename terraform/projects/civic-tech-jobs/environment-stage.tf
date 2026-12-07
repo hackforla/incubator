@@ -5,9 +5,7 @@ module "civic_tech_jobs_fullstack_stage_dns_entry" {
   zone_id   = aws_route53_zone.this.zone_id
 
   // Served by the Azure Web App since hackforla/incubator#318.
-  azure_enabled = true
   azure_web_app = module.civic_tech_jobs_fullstack_stage_service.azure_web_app
-  target        = "azure"
 }
 
 module "civic_tech_jobs_stage_database" {
@@ -46,8 +44,6 @@ module "civic_tech_jobs_fullstack_stage_service" {
   // listener rule, log group and IAM roles were removed after the cutover. Runs
   // civic-tech-jobs/fullstack:stage, pushed by deploy-to-azure.yml in hackforla/CivicTechJobs,
   // which this CI identity may restart.
-  aws_enabled            = false
-  azure_enabled          = true
   azure_project          = module.azure
   azure_ci_principal_ids = [module.civic_tech_jobs_cicd.azure_principal_id]
 
