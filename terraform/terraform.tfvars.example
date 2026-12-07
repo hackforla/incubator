@@ -6,23 +6,13 @@
 # file with that exact name automatically. It is gitignored, so it can't be committed
 # by mistake. This example file is committed and must never hold real values.
 
-# Endpoint of the shared database, incubator-prod-database. Not secret. To look it up:
-#   aws rds describe-db-instances --db-instance-identifier incubator-prod-database \
-#     --query 'DBInstances[0].Endpoint.Address' --output text
-pghost = "incubator-prod-database.EXAMPLE.us-west-2.rds.amazonaws.com"
-
-# The login to connect as. terraform_plan can read everything a plan needs and change
-# nothing. Leaving this out falls back to "postgres", the master user, and then the
-# password below won't work.
-pguser = "terraform_plan"
+# The shared Azure PostgreSQL server (hfla-incubator-postgres). Its host comes from
+# Terraform, so only the login is needed: the read-only terraform_plan login on that
+# server, which can read everything a plan needs and change nothing. Leaving these out
+# falls back to the server's admin, whose password Terraform reads from state, so set
+# them: a plan shouldn't run with a login that can change things.
+azure_pguser = "terraform_plan"
 
 # Password for terraform_plan. The only secret in this file, and the reason to download
 # the file from 1Password rather than fill it in yourself.
-pgpassword = "REPLACE-ME"
-
-# The shared Azure PostgreSQL server (hfla-incubator-postgres). Its host comes from
-# Terraform, so only the login is needed: the read-only terraform_plan login on that
-# server. Leaving these out falls back to the server's admin, whose password Terraform
-# reads from state, so set them: a plan shouldn't run with a login that can change things.
-azure_pguser     = "terraform_plan"
 azure_pgpassword = "REPLACE-ME"

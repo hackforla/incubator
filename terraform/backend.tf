@@ -36,35 +36,12 @@ terraform {
   }
 }
 
-provider "postgresql" {
-  host            = var.pghost
-  port            = 5432
-  database        = "postgres"
-  username        = var.pguser
-  password        = var.pgpassword
-  sslmode         = "require"
-  connect_timeout = 15
-  # Keep this false. With it, the provider takes role passwords from state instead of
-  # reading pg_shadow, which is what lets the read-only terraform_plan login refresh
-  # roles at all.
-  #
-  # terraform_plan is created by hand, not in Terraform, and has no privileges at all.
-  # Everything the provider reads during a refresh is a catalog any login can read
-  # (pg_roles, pg_database, pg_extension, and the ACLs in pg_class and pg_namespace).
-  # Grant and extension refreshes also connect to each project database, through the
-  # CONNECT privilege PostgreSQL gives PUBLIC by default; revoking that from a database
-  # breaks the login. See hackforla/incubator#209.
-  superuser = false
-}
-
-# The shared Azure PostgreSQL server (platform/azure-database.tf). Projects move their
-# databases, roles and grants to this alias one at a time, in their cutovers; until then
-# nothing uses it, and Terraform doesn't connect.
+# The shared Azure PostgreSQL server (platform/azure-database.tf), which holds every
+# project database since the RDS instance was deleted (hackforla/incubator#324).
 #
 # CI needs no secret for it: it connects as the admin, whose password Terraform generated
 # and holds in state. Contributors running plan locally set azure_pguser and
-# azure_pgpassword to the read-only terraform_plan login, from the same terraform.tfvars
-# as the RDS one.
+# azure_pgpassword to the read-only terraform_plan login, from terraform.tfvars.
 provider "postgresql" {
   alias           = "azure"
   host            = module.platform.azure_postgres_fqdn
@@ -74,8 +51,16 @@ provider "postgresql" {
   password        = coalesce(var.azure_pgpassword, module.platform.azure_postgres_admin_password)
   sslmode         = "require"
   connect_timeout = 15
-  # Azure's admin is not a superuser, and the reason above for terraform_plan applies here
-  # too.
+  # Keep this false. Azure's admin is not a superuser, and with superuser = false the
+  # provider takes role passwords from state instead of reading pg_shadow, which is what
+  # lets the read-only terraform_plan login refresh roles at all.
+  #
+  # terraform_plan is created by hand, not in Terraform, and has no privileges at all.
+  # Everything the provider reads during a refresh is a catalog any login can read
+  # (pg_roles, pg_database, pg_extension, and the ACLs in pg_class and pg_namespace).
+  # Grant and extension refreshes also connect to each project database, through the
+  # CONNECT privilege PostgreSQL gives PUBLIC by default; revoking that from a database
+  # breaks the login. See hackforla/incubator#209.
   superuser = false
 }
 
