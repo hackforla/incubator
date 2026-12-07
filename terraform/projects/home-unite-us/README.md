@@ -18,7 +18,6 @@ No requirements.
 | <a name="module_certificate"></a> [certificate](#module\_certificate) | ../../modules/acm-certificate | n/a |
 | <a name="module_cicd_integration"></a> [cicd\_integration](#module\_cicd\_integration) | ../../modules/cicd_integration | n/a |
 | <a name="module_database_dev"></a> [database\_dev](#module\_database\_dev) | ../../modules/database | n/a |
-| <a name="module_db_url_qa"></a> [db\_url\_qa](#module\_db\_url\_qa) | ../../modules/secret | n/a |
 | <a name="module_db_url_qa_azure"></a> [db\_url\_qa\_azure](#module\_db\_url\_qa\_azure) | ../../modules/secret | n/a |
 | <a name="module_ecr_fullstack"></a> [ecr\_fullstack](#module\_ecr\_fullstack) | ../../modules/ecr | n/a |
 | <a name="module_prod_apex_dns"></a> [prod\_apex\_dns](#module\_prod\_apex\_dns) | ../../modules/dns-entry | n/a |
