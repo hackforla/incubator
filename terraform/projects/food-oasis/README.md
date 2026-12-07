@@ -20,6 +20,8 @@ No requirements.
 | <a name="module_food_oasis_ecr_fullstack"></a> [food\_oasis\_ecr\_fullstack](#module\_food\_oasis\_ecr\_fullstack) | ../../modules/ecr | n/a |
 | <a name="module_food_oasis_fullstack_prod_service"></a> [food\_oasis\_fullstack\_prod\_service](#module\_food\_oasis\_fullstack\_prod\_service) | ../../modules/container | n/a |
 | <a name="module_food_oasis_fullstack_stage_service"></a> [food\_oasis\_fullstack\_stage\_service](#module\_food\_oasis\_fullstack\_stage\_service) | ../../modules/container | n/a |
+| <a name="module_food_oasis_prod_apex_la"></a> [food\_oasis\_prod\_apex\_la](#module\_food\_oasis\_prod\_apex\_la) | ../../modules/dns-entry | n/a |
+| <a name="module_food_oasis_prod_apex_net"></a> [food\_oasis\_prod\_apex\_net](#module\_food\_oasis\_prod\_apex\_net) | ../../modules/dns-entry | n/a |
 | <a name="module_food_oasis_prod_database"></a> [food\_oasis\_prod\_database](#module\_food\_oasis\_prod\_database) | ../../modules/database | n/a |
 | <a name="module_food_oasis_prod_dns_la"></a> [food\_oasis\_prod\_dns\_la](#module\_food\_oasis\_prod\_dns\_la) | ../../modules/dns-entry | n/a |
 | <a name="module_food_oasis_prod_dns_net"></a> [food\_oasis\_prod\_dns\_net](#module\_food\_oasis\_prod\_dns\_net) | ../../modules/dns-entry | n/a |
@@ -40,15 +42,12 @@ No requirements.
 | [aws_iam_role_policy_attachment.food_oasis_prod_location](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
 | [aws_iam_role_policy_attachment.food_oasis_stage_location](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
 | [aws_location_place_index.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/location_place_index) | resource |
-| [aws_route53_record.apex](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
 | [aws_route53_record.dmarc](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
-| [aws_route53_record.foodoasis_la_apex](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
 | [aws_route53_record.foodoasis_la_mx](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
 | [aws_route53_record.foodoasis_la_txt](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
 | [aws_route53_record.foodoasis_la_zoho_dkim](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
 | [aws_route53_zone.foodoasis_la](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_zone) | resource |
 | [aws_route53_zone.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_zone) | resource |
-| [aws_lb.incubator](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/lb) | data source |
 
 ## Inputs
 
