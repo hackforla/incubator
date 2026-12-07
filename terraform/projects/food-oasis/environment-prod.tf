@@ -2,46 +2,30 @@
 // Both zones are live in this account since foodoasis.net's nameservers moved here
 // (hackforla/incubator#294).
 //
-// Each name is bound to the prod Web App (hackforla/incubator#322) and points where its entry
-// below says: "aws" (the load balancer) or "azure" (the Web App). The cutover flips one name at
-// a time, under both domains, because each name moved to Azure issues two managed certificates
-// on the same app, and three at once failed with a 409 on hackforla/incubator#321. The bare
-// domains are the first pair.
+// Each name points at the prod Web App, with its own managed certificate. They moved from the
+// AWS load balancer one name at a time, under both domains, the bare domains first
+// (hackforla/incubator#322): each move issues two managed certificates on the same app, and
+// three at once failed with a 409 on hackforla/incubator#321. Add new names two at a time.
 locals {
-  food_oasis_prod_apex_target = "azure"
-
-  food_oasis_prod_targets = {
-    www        = "azure"
-    la         = "azure"
-    losangeles = "azure"
-    hi         = "azure"
-    hawaii     = "azure"
-    mck        = "azure"
-    mckinney   = "azure"
-    sb         = "azure"
-  }
+  food_oasis_prod_subdomains = toset(["www", "la", "losangeles", "hi", "hawaii", "mck", "mckinney", "sb"])
 }
 
 module "food_oasis_prod_dns_net" {
-  for_each  = local.food_oasis_prod_targets
+  for_each  = local.food_oasis_prod_subdomains
   source    = "../../modules/dns-entry"
   subdomain = each.key
   zone_id   = aws_route53_zone.this.zone_id
 
-  azure_enabled = true
   azure_web_app = module.food_oasis_fullstack_prod_service.azure_web_app
-  target        = each.value
 }
 
 module "food_oasis_prod_dns_la" {
-  for_each  = local.food_oasis_prod_targets
+  for_each  = local.food_oasis_prod_subdomains
   source    = "../../modules/dns-entry"
   subdomain = each.key
   zone_id   = aws_route53_zone.foodoasis_la.zone_id
 
-  azure_enabled = true
   azure_web_app = module.food_oasis_fullstack_prod_service.azure_web_app
-  target        = each.value
 }
 
 // The bare domains. On Azure each becomes an A record to the Web App's inbound IP (the shared
@@ -52,9 +36,7 @@ module "food_oasis_prod_apex_net" {
   apex    = true
   zone_id = aws_route53_zone.this.zone_id
 
-  azure_enabled = true
   azure_web_app = module.food_oasis_fullstack_prod_service.azure_web_app
-  target        = local.food_oasis_prod_apex_target
 }
 
 module "food_oasis_prod_apex_la" {
@@ -62,9 +44,7 @@ module "food_oasis_prod_apex_la" {
   apex    = true
   zone_id = aws_route53_zone.foodoasis_la.zone_id
 
-  azure_enabled = true
   azure_web_app = module.food_oasis_fullstack_prod_service.azure_web_app
-  target        = local.food_oasis_prod_apex_target
 }
 
 // The bare domains were declared in dns.tf and dns-foodoasis-la.tf. The module keeps the
@@ -183,7 +163,6 @@ module "food_oasis_fullstack_prod_service" {
   environment      = "prod"
   application_type = "fullstack"
 
-  aws_enabled = false
 
   container_port = 5001
   // As in staging: App Service's health check accepts /health despite the HTTPS redirect.
@@ -224,7 +203,6 @@ module "food_oasis_fullstack_prod_service" {
   // Runs food-oasis/fullstack:prod, deployed by deploy-to-azure.yml in hackforla/food-oasis on
   // every push to main. azure_apex gives the Web App prevent_destroy: both bare domains' A
   // records point at the plan's inbound IP.
-  azure_enabled          = true
   azure_project          = module.azure
   azure_ci_principal_ids = [module.food_oasis_cicd.azure_principal_id]
   azure_sidecar_enabled  = true

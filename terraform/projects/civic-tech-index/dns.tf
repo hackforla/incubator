@@ -44,9 +44,7 @@ module "api_dns" {
   source        = "../../modules/dns-entry"
   zone_id       = aws_route53_zone.this.zone_id
   subdomain     = "api"
-  azure_enabled = true
   azure_web_app = module.backend_prod_service.azure_web_app
-  target        = "azure"
 }
 
 moved {
@@ -63,9 +61,7 @@ module "api_stage_dns" {
   source        = "../../modules/dns-entry"
   zone_id       = aws_route53_zone.this.zone_id
   subdomain     = "api-stage"
-  azure_enabled = true
   azure_web_app = module.backend_stage_service.azure_web_app
-  target        = "azure"
 }
 
 moved {

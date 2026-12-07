@@ -4,16 +4,7 @@
 # sidecar, so there is one way of building an app.
 
 locals {
-  # Null-safe: Terraform evaluates every local even when nothing uses it, and azure_project
-  # is null for AWS-only callers.
-  azure_project = var.azure_project != null ? var.azure_project : {
-    resource_group_id     = null
-    resource_group_name   = null
-    location              = null
-    identity_id           = null
-    identity_client_id    = null
-    identity_principal_id = null
-  }
+  azure_project = var.azure_project
 
   azure_tags = {
     managed-by = "terraform-incubator"
@@ -29,7 +20,7 @@ locals {
   # Lowest precedence first: the sidecar's settings, then the environment, then the
   # Azure-only overrides, then the secrets as Key Vault references.
   azure_app_settings = merge(
-    local.azure_sidecar_enabled ? {
+    var.azure_sidecar_enabled ? {
       AWS_CONTAINER_CREDENTIALS_FULL_URI = "http://127.0.0.1:${local.azure_sidecar_port}/"
       AWS_REGION                         = local.azure_sidecar_region
       SIDECAR_ROLE_ARN                   = one(aws_iam_role.instance[*].arn)
@@ -42,12 +33,11 @@ locals {
 
   # kind and serverFarmId are written exactly as Azure stores them, or every plan shows
   # them as drift: a sidecar-mode app is "app,linux", and Azure returns "serverfarms" where
-  # azurerm's lookup says "serverFarms". try() because Terraform evaluates locals for
-  # AWS-only callers too, where there is no plan to look up.
+  # azurerm's lookup says "serverFarms".
   azure_web_app_body = {
     kind = "app,linux"
     properties = {
-      serverFarmId              = try(replace(one(data.azurerm_service_plan.platform[*].id), "Microsoft.Web/serverFarms", "Microsoft.Web/serverfarms"), null)
+      serverFarmId              = replace(data.azurerm_service_plan.platform.id, "Microsoft.Web/serverFarms", "Microsoft.Web/serverfarms")
       httpsOnly                 = true
       keyVaultReferenceIdentity = local.azure_project.identity_id
       siteConfig = {
@@ -76,7 +66,6 @@ locals {
 
 // terraform-docs-ignore
 data "azurerm_service_plan" "platform" {
-  count               = var.azure_enabled ? 1 : 0
   name                = "incubator"
   resource_group_name = "platform"
 }
@@ -84,7 +73,7 @@ data "azurerm_service_plan" "platform" {
 # The two blocks are identical except for prevent_destroy, which can't come from a variable.
 # See "Apex domains" in main.tf's header.
 resource "azapi_resource" "web_app" {
-  count     = var.azure_enabled && !var.azure_apex ? 1 : 0
+  count     = var.azure_apex ? 0 : 1
   type      = "Microsoft.Web/sites@2024-11-01"
   name      = local.azure_web_app_name
   parent_id = local.azure_project.resource_group_id
@@ -108,7 +97,7 @@ resource "azapi_resource" "web_app" {
 }
 
 resource "azapi_resource" "web_app_apex" {
-  count     = var.azure_enabled && var.azure_apex ? 1 : 0
+  count     = var.azure_apex ? 1 : 0
   type      = "Microsoft.Web/sites@2024-11-01"
   name      = local.azure_web_app_name
   parent_id = local.azure_project.resource_group_id
@@ -135,7 +124,6 @@ resource "azapi_resource" "web_app_apex" {
 
 # The application. Sitecontainers can't be tagged.
 resource "azapi_resource" "main_container" {
-  count     = var.azure_enabled ? 1 : 0
   type      = "Microsoft.Web/sites/sitecontainers@2024-11-01"
   name      = "main"
   parent_id = local.azure_web_app.id
@@ -154,7 +142,7 @@ resource "azapi_resource" "main_container" {
 # The Azure-to-AWS credential sidecar (utilities/azure-aws-oidc-sidecar/README.md). It
 # listens on 127.0.0.1 only.
 resource "azapi_resource" "sidecar_container" {
-  count     = local.azure_sidecar_enabled ? 1 : 0
+  count     = var.azure_sidecar_enabled ? 1 : 0
   type      = "Microsoft.Web/sites/sitecontainers@2024-11-01"
   name      = "aws-credentials"
   parent_id = local.azure_web_app.id
@@ -174,7 +162,6 @@ resource "azapi_resource" "sidecar_container" {
 # container's stdout and stderr are governed by the httpLogs file system setting. Config
 # can only be updated, never deleted, hence azapi_update_resource.
 resource "azapi_update_resource" "logs" {
-  count     = var.azure_enabled ? 1 : 0
   type      = "Microsoft.Web/sites/config@2024-11-01"
   name      = "logs"
   parent_id = local.azure_web_app.id
@@ -198,7 +185,7 @@ resource "azapi_update_resource" "logs" {
 # No username/password publishing over FTP or to the SCM site; deploys restart the app
 # with an Entra identity instead.
 resource "azapi_update_resource" "basic_auth_off" {
-  for_each  = var.azure_enabled ? toset(["ftp", "scm"]) : toset([])
+  for_each  = toset(["ftp", "scm"])
   type      = "Microsoft.Web/sites/basicPublishingCredentialsPolicies@2024-11-01"
   name      = each.key
   parent_id = local.azure_web_app.id
@@ -209,7 +196,7 @@ resource "azapi_update_resource" "basic_auth_off" {
 }
 
 resource "azurerm_role_assignment" "web_app_ci" {
-  count                = var.azure_enabled ? length(var.azure_ci_principal_ids) : 0
+  count                = length(var.azure_ci_principal_ids)
   scope                = local.azure_web_app.id
   role_definition_name = "Website Contributor"
   principal_id         = var.azure_ci_principal_ids[count.index]

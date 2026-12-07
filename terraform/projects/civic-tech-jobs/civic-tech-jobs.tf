@@ -5,8 +5,6 @@ module "civic_tech_jobs_cicd" {
 
     // Azure CI identity for deploy-to-azure.yml (hackforla/incubator#318). The AWS role,
     // incubator-cicd-civic-tech-jobs, was removed after the cutover.
-    aws_enabled               = false
-    azure_enabled             = true
     repository_id             = "297491982" // gh api repos/hackforla/CivicTechJobs --jq .id
     azure_resource_group_name = module.azure.resource_group_name
     azure_location            = module.azure.location

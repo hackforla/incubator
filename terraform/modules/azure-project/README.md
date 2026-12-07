@@ -13,8 +13,7 @@ environments. It creates:
 3. A Key Vault, `hfla-<project>`, using Azure RBAC. Secrets are written into it by the
    `secret` module (with `azure_enabled = true` and this module's `key_vault_id`).
 
-The project's CI identity is created by `cicd_integration` with `azure_enabled = true`,
-in this module's resource group.
+The project's CI identity is created by `cicd_integration`, in this module's resource group.
 
 ## Registry access
 

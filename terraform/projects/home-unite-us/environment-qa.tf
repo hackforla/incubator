@@ -5,9 +5,7 @@ module "qa_dns_entry" {
    zone_id = aws_route53_zone.this.zone_id
 
    // Served by the Azure Web App since hackforla/incubator#321.
-   azure_enabled = true
    azure_web_app = module.qa_service.azure_web_app
-   target        = "azure"
 }
 
 module "database_dev" {
@@ -56,7 +54,6 @@ module "qa_service" {
    // Azure only since hackforla/incubator#321: the ECS service, task definition, target group,
    // listener rule, log group and execution role were removed after the cutover. The task role
    // stays, because the credential sidecar assumes it.
-   aws_enabled = false
 
    container_port = 80
    container_environment = [
@@ -85,7 +82,6 @@ module "qa_service" {
    // identity may restart. The app creates and seeds its tables at startup, so this was applied only
    // after the data was copied. The sidecar gives boto3 this container's task role, which carries
    // AmazonCognitoPowerUser (below).
-   azure_enabled          = true
    azure_project          = module.azure
    azure_ci_principal_ids = [module.cicd_integration.azure_principal_id]
    azure_sidecar_enabled  = true

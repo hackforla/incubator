@@ -58,8 +58,6 @@ module "backend_prod_service" {
    // Azure (hackforla/incubator#320). Runs vrms/backend:prod, copied from ECR with the image
    // prod ran on ECS (aaf6c19); later deploys come from deploy-to-azure-backend.yml in hackforla/VRMS,
    // which this CI identity may restart. Reached through prod_router.
-   aws_enabled            = false
-   azure_enabled          = true
    azure_project          = module.azure
    azure_ci_principal_ids = [module.cicd.azure_principal_id]
    azure_sidecar_enabled  = true
@@ -90,8 +88,6 @@ module "frontend_prod_service" {
    // Azure (hackforla/incubator#320). Runs vrms/frontend:prod, copied from ECR with the image
    // prod ran on ECS (aaf6c19); later deploys come from deploy-to-azure-frontend.yml in hackforla/VRMS,
    // which this CI identity may restart. Reached through prod_router.
-   aws_enabled            = false
-   azure_enabled          = true
    azure_project          = module.azure
    azure_ci_principal_ids = [module.cicd.azure_principal_id]
    azure_sidecar_enabled  = true
@@ -121,18 +117,14 @@ module "prod_apex_dns" {
   source        = "../../modules/dns-entry"
   zone_id       = aws_route53_zone.this.zone_id
   apex          = true
-  azure_enabled = true
   azure_web_app = module.prod_router.azure_web_app
-  target        = "azure"
 }
 
 module "prod_www_dns" {
   source        = "../../modules/dns-entry"
   zone_id       = aws_route53_zone.this.zone_id
   subdomain     = "www"
-  azure_enabled = true
   azure_web_app = module.prod_router.azure_web_app
-  target        = "azure"
 }
 
 // The apex keeps its name in the module ("vrms.io"), so it moves without replacement. www's name

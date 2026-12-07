@@ -10,7 +10,6 @@ module "prod_service" {
   // Azure only since hackforla/incubator#321: the ECS service, task definition, target group,
   // listener rule, log group and execution role were removed after the cutover. The task role
   // stays, because the credential sidecar assumes it.
-  aws_enabled = false
 
   container_port = 80
 
@@ -66,7 +65,6 @@ module "prod_service" {
   // inside the container, as on ECS, so it is reset whenever the app restarts. The sidecar gives
   // boto3 this container's task role, which carries AmazonCognitoPowerUser (below). azure_apex gives
   // the Web App prevent_destroy: homeunite.us's A record will point at the plan's inbound IP.
-  azure_enabled          = true
   azure_project          = module.azure
   azure_ci_principal_ids = [module.cicd_integration.azure_principal_id]
   azure_sidecar_enabled  = true
@@ -91,27 +89,21 @@ module "prod_apex_dns" {
   source        = "../../modules/dns-entry"
   zone_id       = aws_route53_zone.this.zone_id
   apex          = true
-  azure_enabled = true
   azure_web_app = module.prod_service.azure_web_app
-  target        = "azure"
 }
 
 module "prod_www_dns" {
   source        = "../../modules/dns-entry"
   zone_id       = aws_route53_zone.this.zone_id
   subdomain     = "www"
-  azure_enabled = true
   azure_web_app = module.prod_service.azure_web_app
-  target        = "azure"
 }
 
 module "prod_qa_dns" {
   source        = "../../modules/dns-entry"
   zone_id       = aws_route53_zone.this.zone_id
   subdomain     = "qa"
-  azure_enabled = true
   azure_web_app = module.prod_service.azure_web_app
-  target        = "azure"
 }
 
 // The apex keeps its name in the module ("homeunite.us"), so it moves without replacement. www's and

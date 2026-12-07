@@ -5,9 +5,7 @@ module "dev_dns_entry" {
    zone_id = var.vrms_zone_id
 
    // Served by the Azure Web App since hackforla/incubator#319.
-   azure_enabled = true
    azure_web_app = module.backend_dev_service.azure_web_app
-   target        = "azure"
 }
 
 module "dev_database" {
@@ -58,7 +56,6 @@ module "backend_dev_service" {
    // Azure only since hackforla/incubator#319: the ECS service, task definition, target group,
    // listener rule, log group and execution role were removed after the cutover. The task role
    // stays, because the credential sidecar assumes it.
-   aws_enabled = false
 
    container_port = 8000
    container_environment = [
@@ -95,7 +92,6 @@ module "backend_dev_service" {
    // The credential sidecar is on, as on every app: it assumes this container's task role, which
    // carries the shared Cognito pool's admin policy (cognito.tf). The app makes no AWS calls
    // today; it validates tokens against the pool's public keys.
-   azure_enabled          = true
    azure_project          = module.azure
    azure_ci_principal_ids = [module.people_depot_cicd.azure_principal_id]
    azure_sidecar_enabled  = true

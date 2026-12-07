@@ -1,36 +1,36 @@
 /**
  * # dns-entry
  *
- * This is used to create a root DNS entry in Route 53, for example "qa.vrms.io" or "staging.homeunite.us".
- * The Route 53 DNS entry points to incubator's main ingress (cloudfront or ALB). All services that require
- * web access (frontends or API backends) should use this.
+ * Points a hostname in a Route 53 zone at an Azure Web App, for example `qa.vrms.io` or
+ * `homeunite.us`, and gives it a managed certificate. Every service that needs web access uses
+ * this, with `azure_web_app` set to the `container` module's `azure_web_app` output.
  *
- * Set `apex = true` (and leave `subdomain` unset) for the zone's own name, for example `vrms.io`. On
- * AWS that is an alias A record to the load balancer, since an apex can't be a CNAME.
+ * The module:
  *
- * ## Azure
+ * 1. Writes the record: a CNAME to the app's `<name>.azurewebsites.net` for a subdomain, or, with
+ *    `apex = true` (and `subdomain` unset), an A record to the app's inbound IP for the zone's own
+ *    name, since an apex can't be a CNAME. The inbound IP is the shared App Service plan's.
+ * 2. Writes the `asuid.<hostname>` TXT record holding the app's verification ID, which proves to
+ *    Azure that we own the hostname, and binds the hostname to the app.
+ * 3. Issues a free App Service managed certificate for the hostname and binds it with SNI.
  *
- * Two inputs move a hostname from the load balancer to an Azure Web App, in two steps:
+ * **A new hostname has a short TLS gap.** Azure only issues the managed certificate once the
+ * hostname points at the app, so until the certificate is bound, HTTPS to the hostname gets App
+ * Service's own certificate, which doesn't match. Measured at about 4 minutes. HTTP is unaffected.
  *
- * 1. `azure_enabled = true`, with `azure_web_app` set to the `container` module's `azure_web_app`
- *    output, **prepares** Azure without moving any traffic: it writes the `asuid.<hostname>` TXT
- *    record holding the app's verification ID and binds the hostname to the app. Azure accepts the
- *    binding while the hostname still points at the load balancer, because the TXT record proves
- *    ownership. Do this while the app runs on both clouds.
- * 2. `target = "azure"` is the cutover. The record points at the app instead (a CNAME to its
- *    `<name>.azurewebsites.net`, or for an apex an A record to its inbound IP), and the module issues
- *    a free App Service managed certificate and binds it with SNI. Setting `target` back to `"aws"`
- *    rolls back.
+ * **Three managed certificates on one Web App in a single apply have failed** with
+ * `409 ConflictingConcurrentWriteNotAllowed` (hackforla/incubator#321); two at a time have not.
+ * Add hostnames to an app two at a time.
  *
- * **The cutover has a short TLS gap.** Azure only issues the managed certificate once the hostname
- * points at the app, so between the record changing and the certificate being bound, HTTPS to the
- * hostname gets App Service's own certificate, which doesn't match. HTTP is unaffected.
+ * Until hackforla/incubator#323 the module could also point a record at the AWS load balancer,
+ * with a `target` input that moved hostnames between the clouds one at a time during the Azure
+ * migration (hackforla/incubator#305). The load balancer is gone, so that input went with it.
  *
- * Records declared directly in a project's `dns.tf` (most apexes and some `www` names) can move
- * into this module at that project's cutover. The module names records relative to the zone
- * (`qa`, not `qa.vrms.io`), and Route 53 treats the two as different names to Terraform, so the move
- * replaces the record: a `moved` block makes it delete before it creates, with a gap of about 30
- * seconds.
+ * Records declared directly in a project's `dns.tf` can move into this module with a `moved`
+ * block. The module names records relative to the zone (`qa`, not `qa.vrms.io`), and the provider
+ * treats the two as different names, so the move replaces the record: the `moved` block makes it
+ * delete before it creates, with a gap of about 30 seconds. An apex keeps the zone's own name, so
+ * it moves with no change.
  */
 
 // terraform-docs-ignore
@@ -38,18 +38,9 @@ data "aws_route53_zone" "this" {
   zone_id = var.zone_id
 }
 
-// terraform-docs-ignore
-data "aws_lb" "this" {
-  // Only looked up for a record that points at the load balancer, so the lookup doesn't
-  // fail every plan once the load balancer is gone (hackforla/incubator#323).
-  count = var.target == "aws" ? 1 : 0
-  arn   = "arn:aws:elasticloadbalancing:us-west-2:035866691871:loadbalancer/app/incubator-prod-lb/7451adf77133ef36"
-}
-
 locals {
   zone_name = trimsuffix(data.aws_route53_zone.this.name, ".")
   hostname  = var.apex ? local.zone_name : "${var.subdomain}.${local.zone_name}"
-  to_azure  = var.target == "azure"
 }
 
 resource "aws_route53_record" "www" {
@@ -59,39 +50,23 @@ resource "aws_route53_record" "www" {
   name    = var.subdomain
   type    = "CNAME"
   ttl     = 300
-  records = [local.to_azure ? try(var.azure_web_app.default_hostname, null) : one(data.aws_lb.this[*].dns_name)]
+  records = [var.azure_web_app.default_hostname]
 }
 
-# An apex can't be a CNAME: an alias to the load balancer on AWS, an A record to the Web App's
-# inbound IP on Azure. Switching between them updates the record in place.
+# An apex can't be a CNAME, so it is an A record to the Web App's inbound IP.
 resource "aws_route53_record" "apex" {
   count = var.apex ? 1 : 0
 
   zone_id = var.zone_id
   name    = local.zone_name
   type    = "A"
-  ttl     = local.to_azure ? 300 : null
-  records = local.to_azure ? [try(var.azure_web_app.inbound_ip_address, null)] : null
-
-  dynamic "alias" {
-    for_each = local.to_azure ? [] : [1]
-    content {
-      name                   = one(data.aws_lb.this[*].dns_name)
-      zone_id                = one(data.aws_lb.this[*].zone_id)
-      evaluate_target_health = false
-    }
-  }
+  ttl     = 300
+  records = [var.azure_web_app.inbound_ip_address]
 }
 
-# ---------------------------------------------------------------------------
-# Azure
-# ---------------------------------------------------------------------------
-
-# Proves to Azure that we own the hostname, so it can be bound before it points at the app.
+# Proves to Azure that we own the hostname, so it can be bound to the app.
 # Unquoted: the provider adds the quotes.
 resource "aws_route53_record" "asuid" {
-  count = var.azure_enabled ? 1 : 0
-
   zone_id = var.zone_id
   name    = var.apex ? "asuid" : "asuid.${var.subdomain}"
   type    = "TXT"
@@ -102,8 +77,6 @@ resource "aws_route53_record" "asuid" {
 # ssl_state and thumbprint are set by the certificate binding below, a separate resource, so
 # this one must not try to undo them (as the provider documents).
 resource "azurerm_app_service_custom_hostname_binding" "this" {
-  count = var.azure_enabled ? 1 : 0
-
   hostname            = local.hostname
   app_service_name    = var.azure_web_app.name
   resource_group_name = var.azure_web_app.resource_group_name
@@ -117,9 +90,7 @@ resource "azurerm_app_service_custom_hostname_binding" "this" {
 
 # Azure only issues it once the hostname points at the app, hence the depends_on.
 resource "azurerm_app_service_managed_certificate" "this" {
-  count = local.to_azure ? 1 : 0
-
-  custom_hostname_binding_id = azurerm_app_service_custom_hostname_binding.this[0].id
+  custom_hostname_binding_id = azurerm_app_service_custom_hostname_binding.this.id
   tags = {
     managed-by = "terraform-incubator"
   }
@@ -128,9 +99,7 @@ resource "azurerm_app_service_managed_certificate" "this" {
 }
 
 resource "azurerm_app_service_certificate_binding" "this" {
-  count = local.to_azure ? 1 : 0
-
-  hostname_binding_id = azurerm_app_service_custom_hostname_binding.this[0].id
-  certificate_id      = azurerm_app_service_managed_certificate.this[0].id
+  hostname_binding_id = azurerm_app_service_custom_hostname_binding.this.id
+  certificate_id      = azurerm_app_service_managed_certificate.this.id
   ssl_state           = "SniEnabled"
 }
