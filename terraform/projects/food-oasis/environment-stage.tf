@@ -9,7 +9,7 @@ locals {
   food_oasis_stage_targets = {
     devla  = "azure"
     devhi  = "azure"
-    devmck = "aws"
+    devmck = "azure"
     devsb  = "aws"
   }
 }
