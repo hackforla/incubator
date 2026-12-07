@@ -1,8 +1,8 @@
 // foodoasis.la. This zone started as a copy of the live Cloudflare zone
-// (hackforla/incubator#285). Since hackforla/devops#238 its web names, www and the seven
-// region names, point at the load balancer from environment-prod.tf, and the bare domain
-// below is served by the production service directly. Its web hostnames match
-// foodoasis.net's. What each record is: hackforla/devops#236.
+// (hackforla/incubator#285). Its web names, the bare domain, www and the seven region names,
+// are dns-entry calls in environment-stage.tf and environment-prod.tf, and match
+// foodoasis.net's (hackforla/devops#238, hackforla/incubator#322). What each record is:
+// hackforla/devops#236.
 //
 // search, staging, vote and mail were deliberately not copied. None of them serves
 // anything. See hackforla/incubator#285.
@@ -17,25 +17,6 @@ resource "aws_route53_zone" "foodoasis_la" {
   // different nameservers, so the outage is not recoverable from Terraform.
   lifecycle {
     prevent_destroy = true
-  }
-}
-
-// Also used by foodoasis.net's bare domain in dns.tf.
-data "aws_lb" "incubator" {
-  name = "incubator-prod-lb"
-}
-
-// The load balancer is IPv4 only, so there is no AAAA alias. Cloudflare answered AAAA for
-// this name only because it proxied it. The production service's listener rule serves it.
-resource "aws_route53_record" "foodoasis_la_apex" {
-  zone_id = aws_route53_zone.foodoasis_la.zone_id
-  name    = "foodoasis.la"
-  type    = "A"
-
-  alias {
-    name                   = data.aws_lb.incubator.dns_name
-    zone_id                = data.aws_lb.incubator.zone_id
-    evaluate_target_health = false
   }
 }
 

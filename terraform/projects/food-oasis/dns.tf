@@ -1,9 +1,8 @@
 // foodoasis.net. This zone started as a copy of the zone Z05347102APWJD0S0P604 in the
 // Food Oasis account (470363915259), and has been the live one since the domain's
-// nameservers moved here on 2026-11-23 (hackforla/incubator#294). The web names point at
-// the load balancer: the staging names from environment-stage.tf (hackforla/devops#237), and
-// the production names from environment-prod.tf and the bare domain below
-// (hackforla/devops#238). The email records for the incubator's SES identity are in
+// nameservers moved here on 2026-11-23 (hackforla/incubator#294). The web names, the bare
+// domain included, are dns-entry calls in environment-stage.tf and environment-prod.tf
+// (hackforla/devops#237, #238, hackforla/incubator#322). The email records for the incubator's SES identity are in
 // ses.tf, and the certificate's validation record in certificate.tf.
 //
 // The records that existed only for the old hosting (Heroku, SendGrid, the Food Oasis
@@ -26,19 +25,8 @@ resource "aws_route53_zone" "this" {
 
 // The bare domain is served by the production service directly, like homeunite.us. Until
 // hackforla/devops#238 it pointed at the Amplify app food-oasis-client in the Food Oasis
-// account, which only redirected it to www. The load balancer is IPv4 only, so there is no
-// AAAA alias.
-resource "aws_route53_record" "apex" {
-  zone_id = aws_route53_zone.this.zone_id
-  name    = "foodoasis.net"
-  type    = "A"
-
-  alias {
-    name                   = data.aws_lb.incubator.dns_name
-    zone_id                = data.aws_lb.incubator.zone_id
-    evaluate_target_health = false
-  }
-}
+// account, which only redirected it to www. Its record is a dns-entry call in
+// environment-prod.tf since hackforla/incubator#322.
 
 resource "aws_route53_record" "dmarc" {
   zone_id = aws_route53_zone.this.zone_id

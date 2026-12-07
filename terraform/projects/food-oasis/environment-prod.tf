@@ -1,26 +1,82 @@
-// The production hostnames, under both domains, pointed at the load balancer, which sends them
-// to the production service below by its *.foodoasis.net and *.foodoasis.la host rule.
-// The bare domains are in dns.tf and dns-foodoasis-la.tf. hackforla/devops#238.
+// The production hostnames, under both domains, bare domains included (hackforla/devops#238).
+// Both zones are live in this account since foodoasis.net's nameservers moved here
+// (hackforla/incubator#294).
 //
-// Until foodoasis.net's nameservers switch (hackforla/incubator#294), the Food Oasis
-// account's zone is the live one, so the .net records here take effect only once they are
-// copied into it by hand (hackforla/incubator#284).
+// Each name is bound to the prod Web App (hackforla/incubator#322) and points where its entry
+// below says: "aws" (the load balancer) or "azure" (the Web App). The cutover flips one name at
+// a time, under both domains, because each name moved to Azure issues two managed certificates
+// on the same app, and three at once failed with a 409 on hackforla/incubator#321. The bare
+// domains are the first pair.
 locals {
-  food_oasis_prod_subdomains = toset(["www", "la", "losangeles", "hi", "hawaii", "mck", "mckinney", "sb"])
+  food_oasis_prod_apex_target = "aws"
+
+  food_oasis_prod_targets = {
+    www        = "aws"
+    la         = "aws"
+    losangeles = "aws"
+    hi         = "aws"
+    hawaii     = "aws"
+    mck        = "aws"
+    mckinney   = "aws"
+    sb         = "aws"
+  }
 }
 
 module "food_oasis_prod_dns_net" {
-  for_each  = local.food_oasis_prod_subdomains
+  for_each  = local.food_oasis_prod_targets
   source    = "../../modules/dns-entry"
   subdomain = each.key
   zone_id   = aws_route53_zone.this.zone_id
+
+  azure_enabled = true
+  azure_web_app = module.food_oasis_fullstack_prod_service.azure_web_app
+  target        = each.value
 }
 
 module "food_oasis_prod_dns_la" {
-  for_each  = local.food_oasis_prod_subdomains
+  for_each  = local.food_oasis_prod_targets
   source    = "../../modules/dns-entry"
   subdomain = each.key
   zone_id   = aws_route53_zone.foodoasis_la.zone_id
+
+  azure_enabled = true
+  azure_web_app = module.food_oasis_fullstack_prod_service.azure_web_app
+  target        = each.value
+}
+
+// The bare domains. On Azure each becomes an A record to the Web App's inbound IP (the shared
+// plan's), which is why the Web App has azure_apex. The load balancer is IPv4 only, so there is
+// no AAAA alias while they point at it.
+module "food_oasis_prod_apex_net" {
+  source  = "../../modules/dns-entry"
+  apex    = true
+  zone_id = aws_route53_zone.this.zone_id
+
+  azure_enabled = true
+  azure_web_app = module.food_oasis_fullstack_prod_service.azure_web_app
+  target        = local.food_oasis_prod_apex_target
+}
+
+module "food_oasis_prod_apex_la" {
+  source  = "../../modules/dns-entry"
+  apex    = true
+  zone_id = aws_route53_zone.foodoasis_la.zone_id
+
+  azure_enabled = true
+  azure_web_app = module.food_oasis_fullstack_prod_service.azure_web_app
+  target        = local.food_oasis_prod_apex_target
+}
+
+// The bare domains were declared in dns.tf and dns-foodoasis-la.tf. The module keeps the
+// zone's own name for an apex record, so these move with no change.
+moved {
+  from = aws_route53_record.apex
+  to   = module.food_oasis_prod_apex_net.aws_route53_record.apex[0]
+}
+
+moved {
+  from = aws_route53_record.foodoasis_la_apex
+  to   = module.food_oasis_prod_apex_la.aws_route53_record.apex[0]
 }
 
 // These names were Heroku CNAMEs in dns.tf and dns-foodoasis-la.tf. The module writes the
@@ -162,8 +218,16 @@ module "food_oasis_fullstack_prod_service" {
     { "name" : "CONTACT_US_HAWAII", "value" : "info@alohaharvest.org" },
   ]
   container_environment_secrets = [
-    { "name" : "POSTGRES_PASSWORD", "valueFrom" : module.food_oasis_prod_database.owner_password_arn },
-    { "name" : "JWT_SECRET", "valueFrom" : module.food_oasis_prod_jwt_secret.arn },
+    {
+      "name" : "POSTGRES_PASSWORD",
+      "valueFrom" : module.food_oasis_prod_database.owner_password_arn,
+      "keyVaultSecretId" : module.food_oasis_prod_database.owner_password_key_vault_secret_id
+    },
+    {
+      "name" : "JWT_SECRET",
+      "valueFrom" : module.food_oasis_prod_jwt_secret.arn,
+      "keyVaultSecretId" : module.food_oasis_prod_jwt_secret.key_vault_secret_id
+    },
   ]
 
   // With the path condition that is five values, the most one listener rule takes.
@@ -172,6 +236,19 @@ module "food_oasis_fullstack_prod_service" {
   path                 = "/*"
 
   listener_priority = 601
+
+  // Azure (hackforla/incubator#322), as in staging. Runs food-oasis/fullstack:prod, copied from
+  // ECR with the image ECS runs (49907d3, same digest); later deploys come from
+  // deploy-to-azure.yml in hackforla/food-oasis once DEPLOY_PROD is "true". azure_apex gives the
+  // Web App prevent_destroy: both bare domains' A records point at the plan's inbound IP.
+  azure_enabled          = true
+  azure_project          = module.azure
+  azure_ci_principal_ids = [module.food_oasis_cicd.azure_principal_id]
+  azure_sidecar_enabled  = true
+  azure_apex             = true
+  azure_container_environment = [
+    { "name" : "POSTGRES_HOST", "value" : module.food_oasis_prod_database.azure_host },
+  ]
 }
 
 // Email through SES as donotreply@foodoasis.net.
