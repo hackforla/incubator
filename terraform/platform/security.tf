@@ -1,24 +1,5 @@
-# The shared RDS instance's group. `database.tf` still names it by literal id.
-resource "aws_security_group" "database" {
-  name        = "incubator-prod-database"
-  description = "Ingress and egress for incubator-prod RDS"
-  vpc_id      = aws_vpc.this.id
-
-  tags = {
-    Name = "incubator-prod-database"
-  }
-}
-
-# The description says "from vpc" but the CIDR is the internet, and the instance it guards is
-# publicly_accessible in a public subnet. Reproduced as deployed; fixing it is separate work.
-resource "aws_vpc_security_group_ingress_rule" "database_postgres" {
-  security_group_id = aws_security_group.database.id
-  description       = "db ingress from vpc"
-  cidr_ipv4         = "0.0.0.0/0"
-  from_port         = 5432
-  to_port           = 5432
-  ip_protocol       = "tcp"
-}
+# The shared RDS instance's group, incubator-prod-database, went with the instance in
+# hackforla/incubator#324.
 
 # The VPC's default group, where the ECS container instances ran until hackforla/incubator#323.
 # Nothing uses it now. A default group can't be deleted, so it stays managed; its rules are

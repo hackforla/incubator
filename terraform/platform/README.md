@@ -3,11 +3,12 @@
 
 The shared platform every incubator workload runs on, on both clouds.
 
-**AWS:** the VPC and the public subnets, internet gateway and security group the shared RDS
-instance needs. The ECS cluster, its EC2 capacity, the load balancer, the NAT gateway and
-their IAM were removed in hackforla/incubator#323, once every project ran on Azure; the rest
-goes with the database (hackforla/incubator#324). The ECS host was scaled to 0 by hand
-first, so the cluster had no registered instance when it was deleted.
+**AWS:** the VPC, its two public subnets, internet gateway and route tables, now empty and
+kept because they cost nothing. The ECS cluster, its EC2 capacity, the load balancer, the NAT
+gateway and their IAM were removed in hackforla/incubator#323, once every project ran on
+Azure, and the shared RDS instance and its security group in hackforla/incubator#324. The ECS
+host was scaled to 0 by hand first, so the cluster had no registered instance when it was
+deleted.
 
 **Azure** (files starting with `azure-`): the resource group `platform`, the App Service
 plan every project's Web Apps run on, the container registry, and the Entra app
@@ -20,9 +21,6 @@ provider is `incubator-proc-ec2`, typo included.
 
 Everything on the AWS side was adopted, not created; the `import` blocks are in
 `terraform/import.tf`. See hackforla/incubator#184.
-
-`database.tf` reads `public_subnet_ids` for the RDS subnet group; the other outputs are
-not consumed.
 
 ## Requirements
 
@@ -51,10 +49,8 @@ No modules.
 | [aws_internet_gateway.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/internet_gateway) | resource |
 | [aws_route_table.public](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route_table) | resource |
 | [aws_route_table_association.public](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route_table_association) | resource |
-| [aws_security_group.database](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group) | resource |
 | [aws_subnet.public](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/subnet) | resource |
 | [aws_vpc.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc) | resource |
-| [aws_vpc_security_group_ingress_rule.database_postgres](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_ingress_rule) | resource |
 | [azuread_application.aws_credential_audience](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/application) | resource |
 | [azuread_service_principal.aws_credential_audience](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/service_principal) | resource |
 | [azurerm_container_registry.platform](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/container_registry) | resource |
@@ -90,8 +86,7 @@ No inputs.
 | <a name="output_azure_postgres_fqdn"></a> [azure\_postgres\_fqdn](#output\_azure\_postgres\_fqdn) | Host name of the shared Azure PostgreSQL server. |
 | <a name="output_azure_resource_group_name"></a> [azure\_resource\_group\_name](#output\_azure\_resource\_group\_name) | Resource group holding the shared Azure platform. |
 | <a name="output_azure_service_plan_id"></a> [azure\_service\_plan\_id](#output\_azure\_service\_plan\_id) | ID of the shared App Service plan every project's Web Apps run on. |
-| <a name="output_database_security_group_id"></a> [database\_security\_group\_id](#output\_database\_security\_group\_id) | the shared RDS group -- hardcoded today as `vpc_security_group_ids` in database.tf |
-| <a name="output_public_subnet_ids"></a> [public\_subnet\_ids](#output\_public\_subnet\_ids) | the two public subnets, holding the load balancer, NAT gateway and RDS instance |
-| <a name="output_vpc_cidr_block"></a> [vpc\_cidr\_block](#output\_vpc\_cidr\_block) | the VPC CIDR -- hardcoded today as the container ingress rule's source |
-| <a name="output_vpc_id"></a> [vpc\_id](#output\_vpc\_id) | the platform VPC -- hardcoded today in modules/container twice |
+| <a name="output_public_subnet_ids"></a> [public\_subnet\_ids](#output\_public\_subnet\_ids) | the two public subnets |
+| <a name="output_vpc_cidr_block"></a> [vpc\_cidr\_block](#output\_vpc\_cidr\_block) | the VPC CIDR |
+| <a name="output_vpc_id"></a> [vpc\_id](#output\_vpc\_id) | the platform VPC |
 <!-- END_TF_DOCS -->

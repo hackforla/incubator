@@ -41,13 +41,11 @@ module "stage_database" {
   application_type = "backend"
   environment      = "stage"
 
-  aws_enabled   = false
   azure_enabled = true
   key_vault_id  = module.azure.key_vault_id
   search_path   = ["cti_stage"]
 
   providers = {
-    postgresql       = postgresql
     postgresql.azure = postgresql.azure
   }
 }

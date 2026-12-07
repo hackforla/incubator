@@ -15,7 +15,6 @@ module "people-depot" {
     source = "./projects/people-depot"
 
     providers = {
-        postgresql       = postgresql
         postgresql.azure = postgresql.azure
     }
 
@@ -30,7 +29,6 @@ module "civic-tech-jobs" {
     source = "./projects/civic-tech-jobs"
 
     providers = {
-        postgresql       = postgresql
         postgresql.azure = postgresql.azure
     }
 }
@@ -39,7 +37,6 @@ module "home-unite-us" {
     source = "./projects/home-unite-us"
 
     providers = {
-        postgresql       = postgresql
         postgresql.azure = postgresql.azure
     }
 }
@@ -55,7 +52,6 @@ module "civic-tech-index" {
     source = "./projects/civic-tech-index"
 
     providers = {
-        postgresql       = postgresql
         postgresql.azure = postgresql.azure
     }
 }
@@ -76,7 +72,6 @@ module "food-oasis" {
     source = "./projects/food-oasis"
 
     providers = {
-        postgresql       = postgresql
         postgresql.azure = postgresql.azure
     }
 }

@@ -31,12 +31,6 @@ variable "value" {
   description = "when set, the secret value, otherwise generated at random"
 }
 
-variable "aws_enabled" {
-  type        = bool
-  default     = true
-  description = "Store the secret as an SSM parameter. Turning it off destroys the parameter and its value."
-}
-
 variable "azure_enabled" {
   type        = bool
   default     = false

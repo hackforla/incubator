@@ -6,9 +6,7 @@ module "custom_request_header_secret" {
    name = "custom-request-header"
    value = " "
 
-   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
-   // The value was copied from SSM by the transfer script.
-   aws_enabled   = false
+   // Moved from SSM by the transfer script in hackforla/incubator#320.
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -20,9 +18,7 @@ module "gmail_client_id_secret" {
    name = "gmail-client-id"
    value = " "
 
-   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
-   // The value was copied from SSM by the transfer script.
-   aws_enabled   = false
+   // Moved from SSM by the transfer script in hackforla/incubator#320.
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -34,9 +30,7 @@ module "gmail_refresh_token_secret" {
    name = "gmail-refresh-token"
    value = " "
 
-   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
-   // The value was copied from SSM by the transfer script.
-   aws_enabled   = false
+   // Moved from SSM by the transfer script in hackforla/incubator#320.
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -48,9 +42,7 @@ module "gmail_secret_id_secret" {
    name = "gmail-secret-id"
    value = " "
 
-   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
-   // The value was copied from SSM by the transfer script.
-   aws_enabled   = false
+   // Moved from SSM by the transfer script in hackforla/incubator#320.
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -62,9 +54,7 @@ module "mailhog_password_secret" {
    name = "mailhog-password"
    value = " "
 
-   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
-   // The value was copied from SSM by the transfer script.
-   aws_enabled   = false
+   // Moved from SSM by the transfer script in hackforla/incubator#320.
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -76,9 +66,7 @@ module "mailhog_user_secret" {
    name = "mailhog-user"
    value = " "
 
-   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
-   // The value was copied from SSM by the transfer script.
-   aws_enabled   = false
+   // Moved from SSM by the transfer script in hackforla/incubator#320.
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -90,9 +78,7 @@ module "slack_bot_token_secret" {
    name = "slack-bot-token"
    value = " "
 
-   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
-   // The value was copied from SSM by the transfer script.
-   aws_enabled   = false
+   // Moved from SSM by the transfer script in hackforla/incubator#320.
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -104,9 +90,7 @@ module "slack_client_secret_secret" {
    name = "slack-client-secret"
    value = " "
 
-   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
-   // The value was copied from SSM by the transfer script.
-   aws_enabled   = false
+   // Moved from SSM by the transfer script in hackforla/incubator#320.
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -118,9 +102,7 @@ module "slack_oauth_token_secret" {
    name = "slack-oauth-token"
    value = " "
 
-   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
-   // The value was copied from SSM by the transfer script.
-   aws_enabled   = false
+   // Moved from SSM by the transfer script in hackforla/incubator#320.
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -132,9 +114,7 @@ module "slack_signing_secret_secret" {
    name = "slack-signing-secret"
    value = " "
 
-   // Key Vault only since hackforla/incubator#320; the SSM copy was removed after the cutover.
-   // The value was copied from SSM by the transfer script.
-   aws_enabled   = false
+   // Moved from SSM by the transfer script in hackforla/incubator#320.
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }

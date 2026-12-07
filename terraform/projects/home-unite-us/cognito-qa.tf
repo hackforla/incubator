@@ -387,8 +387,8 @@ data "aws_secretsmanager_secret_version" "google_secret" {
 }
 
 // Lambda creates its log group on first invoke, so these existed without ever being
-// declared and had no retention at all. 180 days matches the RDS log groups in
-// ../../database.tf. See hackforla/incubator#17.
+// declared and had no retention at all. 180 days matched the RDS log groups, deleted with
+// the instance in hackforla/incubator#324. See hackforla/incubator#17.
 resource "aws_cloudwatch_log_group" "lambda" {
   for_each = toset(["customMessage", "mergeUsers"])
 

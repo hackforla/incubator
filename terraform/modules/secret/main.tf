@@ -4,10 +4,7 @@
  * A secret is a securely-stored piece of information,
  * in our case a string. Things like database credentials,
  * oauth secrets, etc should be stored as a secret. In general,
- * secrets are added to running containers via environment variables.
- *
- * Instead of using AWS Secret Manager secrets, we use SSM Parameters,
- * as there is a cost associated with secrets.
+ * secrets are added to running containers via app settings.
  *
  * The value is either `value`, or generated at random when `value` is not set. Terraform
  * ignores later changes to it, so a secret created with a placeholder (`value = " "`) can
@@ -15,23 +12,19 @@
  *
  * ## Azure
  *
- * `aws_enabled` (default `true`) and `azure_enabled` (default `false`) choose where the
- * secret is stored, so a project can run on both clouds while it migrates and drop AWS
- * afterwards. Turning `aws_enabled` off destroys the SSM parameter and its value.
+ * With `azure_enabled`, the secret is written to the project's Key Vault (`key_vault_id`,
+ * from the `azure-project` module). Key Vault names allow only letters, digits and hyphens,
+ * so the secret is named `<application_type>-<environment>-<name>` with any `_` turned into
+ * `-`; the vault is already per project, so the name has no project prefix. Use the
+ * `key_vault_secret_id` output in a Web App's `@Microsoft.KeyVault(SecretUri=...)` app
+ * setting. It is versionless, so the app picks up a new value without a Terraform change.
  *
- * With `azure_enabled`, the secret is also written to the project's Key Vault
- * (`key_vault_id`, from the `azure-project` module), with the same value rules. A
- * generated value is the same in both places. Key Vault names allow only letters, digits
- * and hyphens, so the secret is named `<application_type>-<environment>-<name>` with any
- * `_` turned into `-`; the vault is already per project, so the name has no project
- * prefix. Use the `key_vault_secret_id` output in a Web App's
- * `@Microsoft.KeyVault(SecretUri=...)` app setting. It is versionless, so the app picks
- * up a new value without a Terraform change.
+ * Until hackforla/incubator#324 the module could also store the secret as an SSM parameter
+ * (`aws_enabled`). Every project had turned that off by the end of the Azure migration, and
+ * the option was removed.
  */
 
 locals {
-  secret_name = "/${var.project_name}/${var.application_type}-${var.environment != "" ? "${var.environment}-" : "" }${var.name}"
-
   key_vault_secret_name = replace("${var.application_type}-${var.environment != "" ? "${var.environment}-" : ""}${var.name}", "_", "-")
 
   secret_value = var.value == null ? random_password.password.result : var.value
@@ -44,28 +37,13 @@ resource "random_password" "password" {
 }
 
 
-resource "aws_ssm_parameter" "this" {
-  count = var.aws_enabled ? 1 : 0
-
-  name     = local.secret_name
-  type     = "SecureString"
-  value    = local.secret_value
-  tags = {
-    project = var.project_name
-  }
-
-  lifecycle {
-    ignore_changes = [ value ]
-  }
-}
-
 resource "azurerm_key_vault_secret" "this" {
   count = var.azure_enabled ? 1 : 0
 
   name         = local.key_vault_secret_name
   key_vault_id = var.key_vault_id
   value        = local.secret_value
-  # No project tag, unlike the SSM parameter: the vault is the project's own.
+  # No project tag: the vault is the project's own.
   tags = {
     managed-by = "terraform-incubator"
   }
@@ -78,11 +56,6 @@ resource "azurerm_key_vault_secret" "this" {
       error_message = "Key Vault secret names may contain only letters, digits and hyphens, up to 127 characters."
     }
   }
-}
-
-output "arn" {
-  value = one(aws_ssm_parameter.this[*].arn)
-  description = "the ARN of the generated ssm parameter. Null when `aws_enabled` is false."
 }
 
 output "key_vault_secret_id" {

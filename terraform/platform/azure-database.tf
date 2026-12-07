@@ -1,11 +1,11 @@
-# The shared Azure PostgreSQL server: the destination for the project databases that live
-# on RDS (incubator-prod-database) today. Projects move one at a time, each in its own
-# cutover; nothing is moved here. See hackforla/incubator#311.
+# The shared Azure PostgreSQL server, holding every project database. They were copied
+# here from RDS (incubator-prod-database) one project at a time, each in its own cutover,
+# and the RDS instance was deleted in hackforla/incubator#324. See hackforla/incubator#311.
 #
-# Access is deliberately as open as RDS today: public, with a firewall rule for every
+# Access is deliberately as open as RDS was: public, with a firewall rule for every
 # address, so developers can still connect directly. Locking it down is a separate
-# discussion after the migration. TLS is required (Azure's default, and RDS already
-# enforces it with rds.force_ssl = 1, per hackforla/incubator#306).
+# discussion after the migration. TLS is required (Azure's default, and RDS enforced it
+# with rds.force_ssl = 1, per hackforla/incubator#306).
 
 # ---------------------------------------------------------------------------
 # Key Vault for the admin password

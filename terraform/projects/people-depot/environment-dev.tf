@@ -12,7 +12,6 @@ module "dev_database" {
    source = "../../modules/database"
 
   providers = {
-    postgresql       = postgresql
     postgresql.azure = postgresql.azure
   }
 
@@ -20,10 +19,8 @@ module "dev_database" {
    application_type = "backend"
    environment = "dev"
 
-   // Azure only since hackforla/incubator#319. aws_enabled = false dropped the RDS database, its
-   // three roles and their SSM parameters after the cutover. The Azure database was copied from
-   // it, and the roles kept their names and passwords.
-   aws_enabled   = false
+   // Copied from the RDS database in hackforla/incubator#319; the roles kept their names and
+   // passwords.
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }
@@ -40,9 +37,8 @@ module "backend_dev_api_secret" {
    environment = "dev"
    name = "api-secret"
 
-   // Key Vault only since hackforla/incubator#319; the SSM parameter was removed after the
-   // cutover. The value is unchanged: the transfer script found Key Vault already held it.
-   aws_enabled   = false
+   // Moved from SSM in hackforla/incubator#319. The value is unchanged: the transfer script
+   // found Key Vault already held it.
    azure_enabled = true
    key_vault_id  = module.azure.key_vault_id
 }

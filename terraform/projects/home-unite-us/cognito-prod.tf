@@ -413,8 +413,8 @@ resource "aws_lambda_permission" "allow_merge_execution_from_user_pool_prod" {
 }
 
 // Lambda creates its log group on first invoke, so these existed without ever being
-// declared and had no retention at all. 180 days matches the RDS log groups in
-// ../../database.tf; applying it deletes everything older.
+// declared and had no retention at all. 180 days matched the RDS log groups, deleted with
+// the instance in hackforla/incubator#324; applying it deletes everything older.
 resource "aws_cloudwatch_log_group" "lambda_prod" {
   for_each = toset(["customMessage", "mergeUsers"])
 

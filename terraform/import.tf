@@ -185,9 +185,10 @@ import {
   id = "Z06388811ED8NRSEUZU7A_civictechindex.org_A"
 }
 
-# Adopts the shared platform's VPC side, which the RDS instance still needs. The ECS
+# Adopts the shared platform's VPC side, empty since hackforla/incubator#324. The ECS
 # cluster, its EC2 capacity, the load balancer, the NAT gateway and their IAM were adopted
-# here too (hackforla/incubator#184) until hackforla/incubator#323 removed them.
+# here too (hackforla/incubator#184) until hackforla/incubator#323 removed them, and the
+# RDS security group until hackforla/incubator#324.
 
 import {
   to = module.platform.aws_vpc.this
@@ -229,16 +230,6 @@ import {
   }
   to = module.platform.aws_route_table_association.public[each.key]
   id = each.value
-}
-
-import {
-  to = module.platform.aws_security_group.database
-  id = "sg-0ab8947eeb3d705ac"
-}
-
-import {
-  to = module.platform.aws_vpc_security_group_ingress_rule.database_postgres
-  id = "sgr-041beca36c70ef68d"
 }
 
 # Its two rules are not imported separately -- `aws_default_security_group` holds them inline.
