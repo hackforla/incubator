@@ -6,7 +6,8 @@
  * **AWS:** the VPC and the public subnets, internet gateway and security group the shared RDS
  * instance needs. The ECS cluster, its EC2 capacity, the load balancer, the NAT gateway and
  * their IAM were removed in hackforla/incubator#323, once every project ran on Azure; the rest
- * goes with the database (hackforla/incubator#324).
+ * goes with the database (hackforla/incubator#324). The ECS host was scaled to 0 by hand
+ * first, so the cluster had no registered instance when it was deleted.
  *
  * **Azure** (files starting with `azure-`): the resource group `platform`, the App Service
  * plan every project's Web Apps run on, the container registry, and the Entra app
