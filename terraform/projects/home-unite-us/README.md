@@ -21,7 +21,10 @@ No requirements.
 | <a name="module_db_url_qa"></a> [db\_url\_qa](#module\_db\_url\_qa) | ../../modules/secret | n/a |
 | <a name="module_db_url_qa_azure"></a> [db\_url\_qa\_azure](#module\_db\_url\_qa\_azure) | ../../modules/secret | n/a |
 | <a name="module_ecr_fullstack"></a> [ecr\_fullstack](#module\_ecr\_fullstack) | ../../modules/ecr | n/a |
+| <a name="module_prod_apex_dns"></a> [prod\_apex\_dns](#module\_prod\_apex\_dns) | ../../modules/dns-entry | n/a |
+| <a name="module_prod_qa_dns"></a> [prod\_qa\_dns](#module\_prod\_qa\_dns) | ../../modules/dns-entry | n/a |
 | <a name="module_prod_service"></a> [prod\_service](#module\_prod\_service) | ../../modules/container | n/a |
+| <a name="module_prod_www_dns"></a> [prod\_www\_dns](#module\_prod\_www\_dns) | ../../modules/dns-entry | n/a |
 | <a name="module_qa_dns_entry"></a> [qa\_dns\_entry](#module\_qa\_dns\_entry) | ../../modules/dns-entry | n/a |
 | <a name="module_qa_service"></a> [qa\_service](#module\_qa\_service) | ../../modules/container | n/a |
 
@@ -62,9 +65,6 @@ No requirements.
 | [aws_lambda_permission.allow_merge_execution_from_user_pool_prod](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lambda_permission) | resource |
 | [aws_lambda_permission.allow_message_execution_from_user_pool](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lambda_permission) | resource |
 | [aws_lambda_permission.allow_message_execution_from_user_pool_prod](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lambda_permission) | resource |
-| [aws_route53_record.apex](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
-| [aws_route53_record.qa](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
-| [aws_route53_record.www](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
 | [aws_route53_zone.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_zone) | resource |
 | [aws_secretsmanager_secret.cognito_client](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/secretsmanager_secret) | resource |
 | [aws_secretsmanager_secret.cognito_client_prod](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/secretsmanager_secret) | resource |

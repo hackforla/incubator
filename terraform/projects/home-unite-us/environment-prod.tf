@@ -85,9 +85,77 @@ module "prod_service" {
   health_check_path = "/api/health/"
 
   listener_priority = 17
+
+  // Azure (hackforla/incubator#321). Runs home-unite-us/fullstack:prod, copied from ECR with the
+  // image ECS runs (2dc864ae50.20250220-172003, same digest); later deploys come from
+  // deploy-to-azure.yml in hackforla/HomeUniteUs, which this CI identity may restart. SQLite stays
+  // inside the container, as on ECS, so it is reset whenever the app restarts. The sidecar gives
+  // boto3 this container's task role, which carries AmazonCognitoPowerUser (below). azure_apex gives
+  // the Web App prevent_destroy: homeunite.us's A record will point at the plan's inbound IP.
+  azure_enabled          = true
+  azure_project          = module.azure
+  azure_ci_principal_ids = [module.cicd_integration.azure_principal_id]
+  azure_sidecar_enabled  = true
+  azure_apex             = true
+  azure_container_environment = [
+    // boto3 reads its region only from AWS_DEFAULT_REGION, which ECS sets and App Service doesn't.
+    // See the same setting in environment-qa.tf.
+    { "name" : "AWS_DEFAULT_REGION", "value" : "us-west-2" },
+  ]
 }
 
 resource "aws_iam_role_policy_attachment" "prod_cognito" {
   role       = module.prod_service.task_role_name
   policy_arn = "arn:aws:iam::aws:policy/AmazonCognitoPowerUser"
+}
+
+// homeunite.us, www.homeunite.us and qa.homeunite.us, moved here from dns.tf for the move to Azure
+// (hackforla/incubator#321). All three are production; qa is the name the image's Cognito redirect
+// and ROOT_URL use, and it keeps pointing at prod (decided 2026-12-06). azure_enabled binds each
+// hostname to the prod Web App; target = "azure" is the cutover, at which the apex becomes an A
+// record to the Web App's inbound IP.
+module "prod_apex_dns" {
+  source        = "../../modules/dns-entry"
+  zone_id       = aws_route53_zone.this.zone_id
+  apex          = true
+  azure_enabled = true
+  azure_web_app = module.prod_service.azure_web_app
+  target        = "aws"
+}
+
+module "prod_www_dns" {
+  source        = "../../modules/dns-entry"
+  zone_id       = aws_route53_zone.this.zone_id
+  subdomain     = "www"
+  azure_enabled = true
+  azure_web_app = module.prod_service.azure_web_app
+  target        = "aws"
+}
+
+module "prod_qa_dns" {
+  source        = "../../modules/dns-entry"
+  zone_id       = aws_route53_zone.this.zone_id
+  subdomain     = "qa"
+  azure_enabled = true
+  azure_web_app = module.prod_service.azure_web_app
+  target        = "aws"
+}
+
+// The apex keeps its name in the module ("homeunite.us"), so it moves without replacement. www's and
+// qa's names become "www" and "qa" rather than the full names, which Terraform treats as a
+// replacement: these blocks make each delete before create. No [0]: dns-entry's own moved block
+// carries them on to www[0].
+moved {
+  from = aws_route53_record.apex
+  to   = module.prod_apex_dns.aws_route53_record.apex[0]
+}
+
+moved {
+  from = aws_route53_record.www
+  to   = module.prod_www_dns.aws_route53_record.www
+}
+
+moved {
+  from = aws_route53_record.qa
+  to   = module.prod_qa_dns.aws_route53_record.www
 }
