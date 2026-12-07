@@ -11,7 +11,7 @@ locals {
   food_oasis_prod_apex_target = "azure"
 
   food_oasis_prod_targets = {
-    www        = "aws"
+    www        = "azure"
     la         = "aws"
     losangeles = "aws"
     hi         = "aws"
