@@ -20,4 +20,19 @@ module "people_depot_cicd" {
 module "azure" {
   source       = "../../modules/azure-project"
   project_name = local.project_name_people_depot
+
+  role_assignments = {
+    // People Depot developers can read the dev Web App's logs (log stream and log files),
+    // which needs Website Contributor; Reader can't open them. It also lets them restart,
+    // configure and deploy to People Depot's apps, and nothing outside this resource group.
+    // The group and its members live in hackforla/devops-security
+    // (terraform/azure-users.tf, hackforla/devops-security#249). Hard-coded because
+    // incubator's CI identities can't read Entra groups: if the group is ever recreated,
+    // update this ID.
+    developers = {
+      principal_id         = "7879da49-250e-452d-bcfa-60313cf36f23" // azure-people-depot-developers
+      role_definition_name = "Website Contributor"
+      principal_type       = "Group"
+    }
+  }
 }
