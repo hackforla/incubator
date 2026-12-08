@@ -55,7 +55,13 @@ module "backend_dev_service" {
 
    container_port = 8000
    container_environment = [
-      { "name": "DEBUG", "value": "False"},
+      // "True" so errors reach the logs. People Depot has no LOGGING setting of its own
+      // (peopledepot.settings / settings_aws), and under Django's default logging a 500's
+      // traceback goes to the console only when DEBUG is on, so with it off dev logged
+      // nothing after startup. The cost: Django shows its debug error pages on dev's public
+      // URL. Set back to "False" once People Depot logs errors itself. Only the exact string
+      // "True" turns it on (settings.py).
+      { "name": "DEBUG", "value": "True"},
       { "name": "SECRET_KEY", "value": random_password.cookie_key.result},
       { "name": "DJANGO_PORT", "value": "8000"},
       // Comma-separated: settings.py splits DJANGO_ALLOWED_HOSTS on ",". The azurewebsites.net name
